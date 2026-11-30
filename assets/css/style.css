@@ -305,3 +305,8 @@ fieldset.field { border: 0; padding: 0; margin: 0 0 18px; }
 .owner-testing p { margin: 0 0 14px; }
 .owner-testing-list { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .owner-testing-off { font-size: 14px; }
+
+/* 한국어 줄바꿈: 어절(띄어쓰기) 단위로 끊고, 제목·짧은 글은 줄 길이를 고르게 */
+body { word-break: keep-all; overflow-wrap: break-word; }
+h1, h2, h3, h4, .eyebrow, .box-name, .box-teaser, .btn, .speech, .sign-tagline, .card h2, .card p, .rulebook-cover p { text-wrap: balance; }
+p, li, dd, .summary { text-wrap: pretty; }

@@ -123,6 +123,11 @@ function isNew(app) {
   return days >= 0 && days <= 30;
 }
 
+// 줄바꿈(\n)을 살려서 글자를 안전하게 넣기 (박스 이름·짧은 문구용)
+function escapeLines(text) {
+  return escapeHtml(text).replace(/\n/g, "<br>");
+}
+
 // 선반 위 보드게임 박스 한 개
 function boxHtml(app, index) {
   const heights = [164, 150, 172, 156, 144];
@@ -134,8 +139,8 @@ function boxHtml(app, index) {
        style="--box-color:${escapeHtml(app.color || "#B5432A")}; --box-accent:${escapeHtml(app.accent || "#F2B33D")}; --box-h:${h}px">
       ${app.cover ? `<img class="box-art" src="${escapeHtml(app.cover)}" alt="" loading="lazy">` : ""}
       <span class="box-tag">${tag}</span>
-      <span class="box-name">${escapeHtml(app.name)}</span>
-      ${status === "sealed" ? '<span class="box-sticker">COMING SOON</span>' : `<span class="box-teaser">${escapeHtml(app.boxLine || app.teaser)}</span>`}
+      <span class="box-name">${escapeLines(app.boxName || app.name)}</span>
+      ${status === "sealed" ? '<span class="box-sticker">COMING SOON</span>' : `<span class="box-teaser">${escapeLines(app.boxLine || app.teaser)}</span>`}
     </a>`;
 }
 

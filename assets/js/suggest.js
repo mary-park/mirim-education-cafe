@@ -10,6 +10,13 @@ renderFooter();
   const ready = Boolean(cfg.action && cfg.fields.title && cfg.fields.problem);
   const LAST_KEY = "cafe-last-proposal";
 
+  // 다른 페이지에서 ?title=…&hint=… 으로 넘어오면 제목을 채우고 안내 문구를 바꿈 (예: 골든벨 퀴즈 문제 요청함)
+  const pre = new URLSearchParams(location.search);
+  const titleEl = document.getElementById("f-title");
+  const problemEl = document.getElementById("f-problem");
+  if (pre.get("title") && !titleEl.value) titleEl.value = pre.get("title").slice(0, 60);
+  if (pre.get("hint")) problemEl.placeholder = pre.get("hint").slice(0, 200);
+
   if (!ready) {
     status.textContent = "제안함은 개점 준비 중이에요. 곧 문을 열게요!";
   }
