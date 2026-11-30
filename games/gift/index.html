@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>이번에는 선물입니다! · 에듀케이션 카페</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 교실 TV에서 크게 보이는 신나는 팀 대항 게임, 에듀케이션 카페의 따뜻한 톤
+   IDEA: 카페 카운터 위에 선물 상자가 두둥 떨어지는 깜짝 이벤트
+   PICTURE: CSS로 그린 리본 선물 상자 3종(반짝이는/덜컹거리는/수상한)
+   COLOUR and TYPE: 햇살 원목(크림·원목 갈색·꿀색) + 팀 색, 제목 Jua / 본문 Noto Sans KR
+   LAYOUT: 위 팀 점수판, 가운데 문제 카드, 정답 시 전체 화면 선물 무대 */
+:root{color-scheme:light;
+--bg:light-dark(#FFF4E0,#2A1D14);--card:light-dark(#FFFFFF,#3A2A1E);--ink:light-dark(#3B2A1E,#FBEFDC);
+--sub:light-dark(#8A6A50,#CDB397);--wood:light-dark(#8B5E3C,#B98559);--wood-d:light-dark(#5C3A21,#E3C29A);
+--honey:#F2B544;--line:light-dark(#EAD9BF,#4D3A2B);--good:#3FA56F;--bad:#E0574A}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;min-height:100vh;
+background-image:repeating-linear-gradient(90deg,transparent 0 120px,light-dark(rgba(139,94,60,.05),rgba(0,0,0,.12)) 120px 122px)}
+h1,h2,h3,.jua{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;margin:0;line-height:1.1}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 18px;font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--honey);outline-offset:2px}
+.btn{background:var(--wood);color:#fff;box-shadow:0 4px 0 var(--wood-d)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--wood-d)}
+.btn.honey{background:var(--honey);color:#3B2A1E;box-shadow:0 4px 0 #B9832A}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.hidden{display:none!important}
+.cafebar{display:flex;align-items:center;gap:10px;padding:12px max(4vw,16px);background:var(--card);border-bottom:3px solid #C9A27A}
+.cafebar a{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.cafebar .logo{width:42px;height:42px;border-radius:10px;background:linear-gradient(135deg,#8B5E3C,#6B4429);display:grid;place-items:center;font-size:22px;box-shadow:0 3px 0 #4E301C}
+.cafebar b{font-family:Jua,sans-serif;font-weight:400;font-size:22px;display:block;line-height:1.1}
+.cafebar small{color:var(--sub);font-size:13px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btnrow button{flex:1 1 120px;white-space:nowrap;background:var(--bg);box-shadow:inset 0 0 0 2px var(--line)}
+.pastebox{margin-top:12px;padding:14px;border-radius:16px;background:var(--bg)}
+.pastebox input{margin-bottom:8px;background:#fff}
+.pastebox textarea{background:#fff}
+.setinfo{display:flex;gap:12px;align-items:center;margin-top:12px}
+.setinfo img{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none}
+.setinfo .emo{width:64px;height:64px;border-radius:12px;background:var(--bg);display:grid;place-items:center;font-size:34px;flex:none}
+.small-link{font-size:14px;color:var(--wood);font-weight:700}
+.reveal .sdesc{font-size:20px;margin:8px 0 0}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,40px) max(4vw,16px)}
+/* 설정 화면 */
+.hero{display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-bottom:24px}
+.hero h1{font-size:clamp(36px,6vw,60px);color:var(--wood-d)}
+.hero p{margin:6px 0 0;color:var(--sub)}
+.mini-box{width:96px;height:96px;flex:none}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:22px}
+.panel h2{font-size:26px;margin-bottom:14px;color:var(--wood-d)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg button{background:var(--bg);box-shadow:inset 0 0 0 2px var(--line);min-width:52px}
+.seg button.on{background:var(--wood);color:#fff;box-shadow:none}
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}
+.teams label{display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:14px;padding:6px 10px}
+.dot{width:18px;height:18px;border-radius:50%;flex:none}
+input[type=text],select,textarea{width:100%;font-size:16px;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 12px}
+.teams input{border:0;padding:6px 4px;background:transparent}
+textarea{min-height:150px;font-size:15px;resize:vertical}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{background:var(--bg);box-shadow:inset 0 0 0 2px var(--line)}
+.tabs button.on{background:var(--honey);color:#3B2A1E;box-shadow:none}
+.note{font-size:14px;color:var(--sub);margin:8px 0 0}
+.status{margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--bg);font-weight:700}
+.status.err{color:var(--bad)}
+.opt{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.opt:last-child{border:0}.opt input{width:22px;height:22px;accent-color:var(--wood)}
+.opt select{width:auto;margin-left:auto}
+.how{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
+@media(max-width:820px){.how{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.how div{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;font-size:15px}
+.how b{display:block;font-family:Jua,sans-serif;font-weight:400;font-size:20px;color:var(--wood)}
+.start{display:flex;justify-content:center;margin-top:24px}
+.start .btn{font-size:24px;padding:16px 48px;font-family:Jua,sans-serif;font-weight:400}
+/* 게임 화면 */
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.top h1{font-size:28px;color:var(--wood-d);margin-right:auto}
+.prog{font-weight:900;background:var(--card);border-radius:999px;padding:8px 16px;border:2px solid var(--line)}
+.icon{background:var(--card);box-shadow:inset 0 0 0 2px var(--line);padding:8px 12px}
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.team{position:relative;background:var(--card);border-radius:20px;padding:12px 14px 10px;border:3px solid var(--line);transition:transform .2s,border-color .2s;cursor:pointer}
+.team.cur{border-color:var(--tc);transform:translateY(-4px);box-shadow:0 8px 0 -2px var(--tc)}
+.team .nm{display:flex;align-items:center;gap:8px;font-weight:900;font-size:18px}
+.team .sc{font-family:Jua,sans-serif;font-size:clamp(34px,4vw,48px);line-height:1.1;color:var(--tc)}
+.team .adj{position:absolute;right:8px;bottom:8px;display:flex;gap:4px;opacity:.35;transition:opacity .2s}
+.team:hover .adj,.team:focus-within .adj{opacity:1}
+.team .adj button{min-height:32px;padding:2px 8px;font-size:14px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
+.team.pulse{animation:pulse .7s}
+@keyframes pulse{40%{transform:scale(1.08)}}
+.float{position:absolute;right:16px;top:6px;font-family:Jua,sans-serif;font-size:30px;animation:up 1.4s forwards;pointer-events:none}
+@keyframes up{to{transform:translateY(-50px);opacity:0}}
+.qcard{background:var(--card);border-radius:28px;border:3px solid var(--line);padding:clamp(20px,3vw,40px);text-align:center;position:relative}
+.turn{display:inline-block;color:#fff;font-weight:900;border-radius:999px;padding:6px 18px;margin-bottom:14px;font-size:18px}
+.qtext{font-family:Jua,sans-serif;font-size:clamp(28px,4.2vw,52px);line-height:1.25;text-wrap:balance;margin:6px 0 18px}
+.qimg{max-width:min(100%,520px);max-height:34vh;border-radius:16px;margin:0 auto 16px;display:block}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:980px;margin:0 auto}
+@media(max-width:600px){.choices{grid-template-columns:minmax(0,1fr)}}
+.choice{font-size:clamp(19px,2.3vw,28px);padding:16px;border-radius:18px;background:var(--bg);box-shadow:inset 0 0 0 3px var(--line),0 4px 0 var(--line);text-align:left;display:flex;gap:12px;align-items:center}
+.choice .n{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--wood);color:#fff;font-family:Jua,sans-serif}
+.choice.ok{background:#DDF3E6;color:#1E5E3A;box-shadow:inset 0 0 0 3px var(--good)}
+.choice.no{background:#FBE0DC;color:#8A2A20;box-shadow:inset 0 0 0 3px var(--bad);opacity:.85}
+.choice.dim{opacity:.4}
+.answer{font-family:Jua,sans-serif;font-size:clamp(26px,3.6vw,44px);color:var(--good);margin:8px 0 16px}
+.acts{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:18px}
+.acts .btn{font-size:20px;padding:12px 26px}
+.btn.ok{background:var(--good);box-shadow:0 4px 0 #2A7A50}.btn.no{background:var(--bad);box-shadow:0 4px 0 #A83A30}
+.hint{margin-top:10px;color:var(--sub);font-weight:700}
+.timer{height:10px;border-radius:999px;background:var(--line);overflow:hidden;max-width:620px;margin:0 auto 16px}
+.timer i{display:block;height:100%;background:var(--honey);width:100%;transition:width 1s linear}
+.timer.low i{background:var(--bad)}
+.toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:var(--wood-d);color:var(--bg);font-family:Jua,sans-serif;font-size:clamp(30px,5vw,56px);padding:14px 36px;border-radius:24px;z-index:60;animation:pop .4s}
+/* 선물 무대 */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(40,24,12,.94);display:grid;place-items:center;padding:16px;overflow:auto}
+.stage{width:min(100%,900px);text-align:center;color:#FFF4E0}
+.stage .say{font-family:Jua,sans-serif;font-size:clamp(34px,6vw,64px);color:var(--honey);text-shadow:0 4px 0 #6B3F1D;animation:pop .5s}
+.stage .who{font-size:20px;margin:6px 0 0;font-weight:700}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.1);opacity:1}}
+.boxarea{position:relative;height:clamp(230px,34vh,300px);display:grid;place-items:end center;margin:10px 0}
+.gift{--bc:#F2B544;--rb:#E8776A;position:relative;width:230px;height:220px;animation:drop .9s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes drop{0%{transform:translateY(-110vh)}70%{transform:translateY(0) scaleY(.86) scaleX(1.08)}100%{transform:none}}
+.gift .body{position:absolute;left:14px;right:14px;bottom:0;height:150px;border-radius:12px;background:linear-gradient(90deg,transparent 42%,var(--rb) 42% 58%,transparent 58%),linear-gradient(160deg,color-mix(in srgb,var(--bc),#fff 25%),var(--bc) 45%,color-mix(in srgb,var(--bc),#000 22%));box-shadow:0 18px 30px -10px rgba(0,0,0,.6)}
+.gift .lid{position:absolute;left:0;right:0;top:20px;height:54px;border-radius:12px;background:linear-gradient(90deg,transparent 40%,var(--rb) 40% 60%,transparent 60%),linear-gradient(170deg,color-mix(in srgb,var(--bc),#fff 30%),color-mix(in srgb,var(--bc),#000 12%));box-shadow:0 6px 0 rgba(0,0,0,.18);transition:transform .7s cubic-bezier(.2,1.5,.5,1),opacity .7s;z-index:2}
+.gift .lid::before,.gift .lid::after{content:"";position:absolute;top:-36px;width:62px;height:44px;border:12px solid var(--rb);border-radius:50% 50% 10% 50%}
+.gift .lid::before{left:calc(50% - 64px);transform:rotate(-18deg)}
+.gift .lid::after{right:calc(50% - 64px);transform:rotate(18deg) scaleX(-1)}
+.gift .tag{position:absolute;right:-6px;bottom:30px;z-index:3;background:#FFF4E0;color:#3B2A1E;font-family:Jua,sans-serif;font-size:30px;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;transform:rotate(12deg);box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.gift.shake{animation:drop .9s cubic-bezier(.3,1.4,.5,1) both,rattle .5s .9s infinite}
+@keyframes rattle{0%,100%{transform:rotate(0)}20%{transform:rotate(-5deg)}40%{transform:rotate(4deg)}60%{transform:rotate(-3deg)}80%{transform:rotate(2deg)}}
+.gift.glow{animation:drop .9s cubic-bezier(.3,1.4,.5,1) both,sway 2.4s .9s ease-in-out infinite;filter:drop-shadow(0 0 22px rgba(190,140,255,.7))}
+@keyframes sway{50%{transform:translateY(-10px) rotate(-2deg)}}
+.gift.sparkle .body::after{content:"✦  ✧   ✦";position:absolute;top:-80px;left:-30px;right:-30px;color:#FFE9A8;font-size:28px;letter-spacing:10px;animation:twinkle 1.2s infinite}
+@keyframes twinkle{50%{opacity:.2}}
+.gift.open{animation:none}
+.gift.open .lid{transform:translateY(-190px) rotate(-28deg);opacity:0}
+.prize{position:absolute;left:50%;bottom:90px;font-size:120px;line-height:1;transform:translateX(-50%) scale(0);z-index:4;transition:transform .6s cubic-bezier(.2,1.6,.5,1) .25s}
+.gift.open .prize{transform:translateX(-50%) translateY(-60px) scale(1)}
+.boxname{font-family:Jua,sans-serif;font-size:32px;margin-top:6px}
+.clue{font-size:19px;opacity:.9}
+.pick{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:20px}
+.pick .btn{font-size:clamp(20px,2.6vw,28px);font-family:Jua,sans-serif;font-weight:400;padding:16px 28px}
+.tgt{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.tgt button{color:#fff;font-size:22px;font-family:Jua,sans-serif;font-weight:400;padding:12px 24px;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.reveal .pname{font-family:Jua,sans-serif;font-size:clamp(30px,4.6vw,48px)}
+.reveal .pts{font-family:Jua,sans-serif;font-size:clamp(48px,8vw,90px);line-height:1;animation:pop .5s}
+.reveal .msg{font-size:22px;font-weight:700;margin-top:6px}
+.stage.done .who,.stage.done .boxname,.stage.done .clue{display:none}
+.stage.done .boxarea{margin-top:70px}
+.odds{margin:16px auto 0;font-size:14px;opacity:.75;max-width:640px}
+/* 결과 */
+.result{text-align:center}
+.result h2{font-size:clamp(40px,6vw,64px);color:var(--wood-d);margin:10px 0 20px}
+.rank{max-width:640px;margin:0 auto;display:grid;gap:10px}
+.rank div{display:flex;align-items:center;gap:14px;background:var(--card);border:3px solid var(--line);border-radius:18px;padding:12px 18px;font-size:22px;font-weight:900}
+.rank div:first-child{border-color:var(--honey);font-size:28px}
+.rank .s{margin-left:auto;font-family:Jua,sans-serif;font-size:34px;font-weight:400}
+.confetti{position:fixed;top:-20px;width:12px;height:18px;z-index:70;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<header class="cafebar" id="cafebar">
+  <a href="../../"><span class="logo">🎁</span><span><b>에듀케이션 카페</b><small>← 카페로 돌아가기 · 교실 게임 도구</small></span></a>
+</header>
+
+<!-- 1. 설정 화면 -->
+<section id="setup" class="wrap">
+  <div class="hero">
+    <svg class="mini-box" viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="42" width="72" height="50" rx="7" fill="#F2B544"/><rect x="8" y="30" width="84" height="18" rx="6" fill="#F7C866"/><rect x="44" y="30" width="12" height="62" fill="#E8776A"/><path d="M50 30c-8-14-26-16-24-4s18 6 24 4c6 2 22 8 24-4s-16-10-24 4z" fill="none" stroke="#E8776A" stroke-width="6"/></svg>
+    <div>
+      <h1>이번에는 선물입니다!</h1>
+      <p>문제를 맞히면 선물 상자가 두둥! 상자를 열기 전에, 우리 팀이 가질지 다른 팀에게 줄지 골라 보세요.</p>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>1. 팀 정하기</h2>
+      <div class="row seg" id="teamCount"></div>
+      <div class="teams" id="teamNames"></div>
+
+      <h2 style="margin-top:22px">3. 게임 옵션</h2>
+      <label class="opt"><input type="checkbox" id="optShuffle" checked> 문제 순서 섞기</label>
+      <label class="opt">선물 구성
+        <select id="optMode"><option value="normal" selected>보통</option><option value="kid">저학년 모드 (좋은 선물 위주, 폭탄 없음)</option></select>
+      </label>
+      <label class="opt"><input type="checkbox" id="optMinus" checked> 마이너스 선물 넣기 (끄면 감점 선물이 나오지 않아요)</label>
+      <label class="opt"><input type="checkbox" id="optSpecial"> 특수 선물 넣기 (🔄 점수 바꾸기 · 🧲 10점 가져오기)</label>
+      <label class="opt"><input type="checkbox" id="optOdds" checked> 상자 아래에 "좋은 선물 확률" 보여 주기</label>
+      <label class="opt"><input type="checkbox" id="optFloor" checked> 점수가 0점 아래로 내려가지 않게</label>
+      <label class="opt"><input type="checkbox" id="optSteal"> 틀리면 다음 팀에게 도전 기회 (객관식)</label>
+      <label class="opt">제한 시간
+        <select id="optTime"><option value="0">없음</option><option value="15">15초</option><option value="20">20초</option><option value="30" selected>30초</option><option value="60">60초</option></select>
+      </label>
+    </div>
+
+    <div class="panel">
+      <h2>2. 문제 세트</h2>
+      <select id="setSel" aria-label="문제 세트 고르기"></select>
+      <div class="setinfo" id="setInfo"></div>
+      <div class="btnrow">
+        <button id="openFile">📂 엑셀 열기</button>
+        <button id="getTemplate">📄 양식 받기</button>
+        <button id="togglePaste">✏️ 붙여넣기</button>
+      </div>
+      <input type="file" id="xlsFile" accept=".xlsx,.xls,.csv,.tsv,.txt,.json" hidden>
+      <div class="pastebox hidden" id="pasteWrap">
+        <input type="text" id="pasteTitle" placeholder="세트 이름 (예: 4학년 과학 – 물의 상태 변화)" maxlength="40">
+        <textarea id="pasteBox" placeholder="엑셀·구글 시트에서 복사해 붙여넣으세요.&#10;열 순서: 문제 | 정답 | 보기1 | 보기2 | 보기3 | 보기4 | 그림 주소&#10;&#10;예)&#10;우리나라의 수도는?	서울&#10;다음 중 곤충이 아닌 것은?	3	개미	나비	거미	메뚜기"></textarea>
+        <div class="btnrow"><button class="btn honey" id="pasteSave">내 세트로 저장</button></div>
+        <p class="note">문제·정답 2열만 있으면 정답 공개형, 보기 4칸을 채우면 객관식이에요. 객관식 정답은 보기 번호(1~4)나 보기 글자로 적어요. 골든벨 퀴즈와 같은 양식이에요.</p>
+      </div>
+      <div class="status" id="setStatus">문제를 준비하는 중…</div>
+      <p class="note">내 세트는 <b>이 브라우저</b>에 저장되고, <b>골든벨 퀴즈와 함께 써요</b>. 한쪽에서 만든 세트가 다른 쪽에도 바로 보여요. 문제 고치기는 <a class="small-link" href="../goldenbell/">골든벨 퀴즈 편집기</a>에서 할 수 있어요.</p>
+    </div>
+  </div>
+
+  <div class="how">
+    <div><b>① 문제 풀기</b>차례인 팀이 문제를 풀어요.</div>
+    <div><b>② 두둥!</b>맞히면 선물 상자가 떨어져요. 상자 모양이 힌트예요.</div>
+    <div><b>③ 갖기 or 주기</b>열기 전에 우리 팀이 가질지, 다른 팀에게 줄지 골라요.</div>
+    <div><b>④ 열어 보기</b>쿠키 +10부터 보석 +50, 폭탄 −30, 특수 선물까지! 점수를 쌓아요.</div>
+  </div>
+  <div class="start"><button class="btn honey" id="startBtn">🎁 게임 시작</button></div>
+</section>
+
+<!-- 2. 게임 화면 -->
+<section id="game" class="wrap hidden">
+  <div class="top">
+    <h1>이번에는 선물입니다!</h1>
+    <span class="prog" id="prog"></span>
+    <button class="icon" id="sndBtn" aria-label="소리 켜기/끄기">🔊</button>
+    <button class="icon" id="fsBtn">⛶ 전체 화면</button>
+    <button class="icon" id="endBtn">게임 끝내기</button>
+  </div>
+  <div class="board" id="board"></div>
+  <div class="qcard" id="qcard"></div>
+</section>
+
+<!-- 3. 결과 화면 -->
+<section id="result" class="wrap result hidden">
+  <h2>🏆 최종 결과</h2>
+  <div class="rank" id="rank"></div>
+  <div class="acts">
+    <button class="btn honey" id="againBtn">같은 설정으로 다시 하기</button>
+    <button class="btn ghost" id="homeBtn">처음 화면으로</button>
+  </div>
+</section>
+
+<div class="overlay hidden" id="overlay"><div class="stage" id="stage"></div></div>
+
+<script src="../goldenbell/samples.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const COLORS=['#E8776A','#4A90C2','#3FA56F','#E0A030','#9B7FD1','#E07BAA'];
+const DEF_NAMES=['1모둠','2모둠','3모둠','4모둠','5모둠','6모둠'];
+
+/* 선물 종류 (sp: 특수 선물) */
+const GIFTS={
+  cookie:{e:'🍪',n:'바삭한 쿠키',p:10},
+  cupcake:{e:'🧁',n:'달콤한 컵케이크',p:20},
+  cake:{e:'🎂',n:'딸기 케이크',p:30},
+  clover:{e:'🍀',n:'네잎클로버',p:40},
+  gem:{e:'💎',n:'반짝이는 보석',p:50},
+  rock:{e:'🪨',n:'그냥 돌멩이',p:0},
+  sock:{e:'🧦',n:'구멍 난 양말',p:-10},
+  ghost:{e:'👻',n:'깜짝 유령',p:-20},
+  bomb:{e:'💣',n:'펑! 폭탄',p:-30},
+  swap:{e:'🔄',n:'점수 바꾸기',p:0,sp:'swap',d:'받은 팀이 고른 팀과 점수를 통째로 바꿔요!'},
+  magnet:{e:'🧲',n:'점수 자석',p:0,sp:'magnet',d:'받은 팀이 고른 팀에게서 10점을 가져와요!'}
+};
+const isGood=g=>g.p>0||!!g.sp;
+/* 상자 종류: 겉모습이 힌트 */
+const BOXES=[
+  {id:'shiny',n:'반짝이는 상자',clue:'좋은 냄새가 솔솔… 정말 좋은 선물일까?',bc:'#F2B544',rb:'#E8776A',cls:'sparkle',tag:'♥',w:40,
+   t:{cookie:15,cupcake:25,cake:25,clover:10,gem:10,sock:10,ghost:5,magnet:8}},
+  {id:'shake',n:'덜컹거리는 상자',clue:'안에서 뭔가 덜컹덜컹! 무엇이 들었을까?',bc:'#5FB58C',rb:'#FFF4E0',cls:'shake',tag:'?',w:35,
+   t:{cookie:20,cupcake:15,cake:10,gem:10,rock:15,sock:15,ghost:15,magnet:8,swap:6}},
+  {id:'sus',n:'수상한 상자',clue:'으스스한 기운… 그래도 대박일지도?',bc:'#7A5BA8',rb:'#F2B544',cls:'glow',tag:'!',w:25,
+   t:{gem:20,clover:5,rock:10,sock:15,ghost:20,bomb:30,swap:12}}
+];
+
+/* samples.js(골든벨 퀴즈 예시 세트)를 못 불러올 때 쓰는 예비 세트 */
+const FALLBACK=[
+ {id:'fb-hangeul',title:'한글날 계기교육',emoji:'📜',items:[
+  ['한글날은 몇 월 며칠일까요?',1,['10월 9일','10월 3일','8월 15일','3월 1일']],
+  ['훈민정음을 만든 임금은 누구일까요?',2,['태조','세종대왕','정조','영조']],
+  ['훈민정음을 처음 만들었을 때 글자는 모두 몇 자였을까요?','28자'],
+  ['모음의 기본 글자 ‘·, ㅡ, ㅣ’가 본뜬 것은?','하늘, 땅, 사람']]},
+ {id:'fb-safety',title:'생활 안전',emoji:'🚒',items:[
+  ['불이 났을 때 신고하는 전화번호는?',1,['119','112','114','120']],
+  ['교실에서 땅이 흔들릴 때 가장 먼저 할 일은?',3,['바로 운동장으로 뛰어나간다','창문 옆에 선다','책상 아래로 들어가 머리를 보호한다','엘리베이터를 탄다']],
+  ['자전거를 탈 때 꼭 써야 하는 것은?','안전모(헬멧)']]}
+];
+const SAMPLES=(Array.isArray(window.GB_SAMPLES)&&window.GB_SAMPLES.length)?window.GB_SAMPLES:FALLBACK;
+const sampleItems=sm=>sm.items.map(r=>typeof r[1]==='number'?{q:r[0],ch:r[2].slice(),ci:r[1]-1,a:r[2][r[1]-1]}:{q:r[0],a:r[1]});
+
+/* 저장: 문제 세트는 골든벨 퀴즈와 같은 키를 씀 */
+const KEY_SETS='eduCafe.goldenbell.sets.v1', KEY_CFG='eduCafe.gift.cfg.v1', KEY_SOUND='eduCafe.gift.sound';
+function load(k,fb){try{const v=localStorage.getItem(k);return v?JSON.parse(v):fb}catch(e){return fb}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+const mySets=()=>{const s=load(KEY_SETS,[]);return Array.isArray(s)?s.filter(x=>x&&Array.isArray(x.items)):[]};
+
+let cfg=Object.assign({teamN:4,names:DEF_NAMES.slice(),shuffle:true,mode:'normal',minus:true,special:false,odds:true,floor:true,steal:false,time:30,sel:'smp:'+SAMPLES[0].id},load(KEY_CFG,{}));
+const saveCfg=()=>save(KEY_CFG,cfg);
+let loaded=[], G=null;
+
+/* ---------- 설정 화면 ---------- */
+function renderTeams(){
+  $('#teamCount').innerHTML=[2,3,4,5,6].map(n=>`<button data-n="${n}" class="${n===cfg.teamN?'on':''}">${n}팀</button>`).join('');
+  $('#teamNames').innerHTML=Array.from({length:cfg.teamN},(_,i)=>`<label><span class="dot" style="background:${COLORS[i]}"></span><input type="text" data-i="${i}" value="${esc(cfg.names[i]||DEF_NAMES[i])}" maxlength="10" aria-label="${i+1}팀 이름"></label>`).join('');
+}
+$('#teamCount').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cfg.teamN=+b.dataset.n;saveCfg();renderTeams()});
+$('#teamNames').addEventListener('input',e=>{cfg.names[+e.target.dataset.i]=e.target.value;saveCfg()});
+
+const OPT_IDS={optShuffle:'shuffle',optMinus:'minus',optSpecial:'special',optOdds:'odds',optFloor:'floor',optSteal:'steal'};
+function renderOpts(){
+  for(const [id,k] of Object.entries(OPT_IDS))$('#'+id).checked=!!cfg[k];
+  $('#optMode').value=cfg.mode;$('#optTime').value=String(cfg.time);
+}
+Object.entries(OPT_IDS).forEach(([id,k])=>$('#'+id).addEventListener('change',e=>{cfg[k]=e.target.checked;saveCfg()}));
+$('#optMode').addEventListener('change',e=>{cfg.mode=e.target.value;saveCfg()});
+$('#optTime').addEventListener('change',e=>{cfg.time=+e.target.value;saveCfg()});
+
+function renderSetSel(){
+  const mine=mySets();
+  if(!mine.find(s=>'my:'+s.id===cfg.sel)&&!SAMPLES.find(s=>'smp:'+s.id===cfg.sel))cfg.sel='smp:'+SAMPLES[0].id;
+  $('#setSel').innerHTML=
+    (mine.length?`<optgroup label="✏️ 내 문제 세트 (골든벨 퀴즈와 함께 써요)">${mine.map(s=>`<option value="my:${esc(s.id)}">${esc(s.title||'제목 없는 세트')} (${s.items.length}문제)</option>`).join('')}</optgroup>`:'')+
+    `<optgroup label="📚 만들어진 문제 세트">${SAMPLES.map(s=>`<option value="smp:${esc(s.id)}">${esc(s.title)} (${s.items.length}문제)</option>`).join('')}</optgroup>`;
+  $('#setSel').value=cfg.sel;
+  refreshSet();
+}
+$('#setSel').addEventListener('change',e=>{cfg.sel=e.target.value;saveCfg();refreshSet()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('#setup').classList.contains('hidden'))renderSetSel()});
+
+function currentItems(){
+  const [type,id]=[cfg.sel.slice(0,cfg.sel.indexOf(':')),cfg.sel.slice(cfg.sel.indexOf(':')+1)];
+  if(type==='my'){const s=mySets().find(x=>x.id===id);return {items:s?s.items:[],meta:s?{title:s.title,emoji:'✏️'}:null}}
+  const sm=SAMPLES.find(x=>x.id===id);return {items:sm?sampleItems(sm):[],meta:sm};
+}
+function toPlay(x){
+  const o={q:String(x.q||'').trim(),a:String(x.a||'').trim(),img:typeof x.img==='string'?x.img:'',hint:x.hint?String(x.hint):''};
+  if(Array.isArray(x.ch)){const ans=String(x.ch[x.ci]??x.a).trim();const ch=x.ch.map(c=>String(c||'').trim()).filter(Boolean);
+    if(ch.length>=2&&ch.includes(ans)){o.opts=ch;o.a=ans}}
+  else if(Array.isArray(x.w)&&x.w.length){o.opts=[o.a,...x.w.map(String)]; o.shuffleOpts=true}
+  return o;
+}
+function refreshSet(){
+  const {items,meta}=currentItems();
+  loaded=items.map(toPlay).filter(x=>(x.q||x.img)&&x.a);
+  const pic=meta&&meta.img?`<img src="../goldenbell/${esc(meta.img)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'emo',textContent:'🎁'}))">`:`<span class="emo">${esc((meta&&meta.emoji)||'🎁')}</span>`;
+  $('#setInfo').innerHTML=meta?`${pic}<div><b>${esc(meta.title||'')}</b>${meta.when?`<div class="note" style="margin:0">${esc(meta.when)}${meta.grade?' · '+esc(meta.grade):''}</div>`:''}</div>`:'';
+  const st=$('#setStatus');
+  if(!loaded.length){st.textContent='이 세트에는 풀 수 있는 문제가 없어요. (문제와 정답이 모두 있어야 해요)';st.classList.add('err');return}
+  const mc=loaded.filter(x=>x.opts).length;
+  st.classList.remove('err');
+  st.textContent=`✅ 문제 ${loaded.length}개 준비 완료 (객관식 ${mc}개 · 정답 공개형 ${loaded.length-mc}개)`;
+}
+function toast(msg,big){const d=document.createElement('div');d.className='toast';if(!big){d.style.cssText='font-size:18px;top:auto;bottom:28px;font-family:inherit;font-weight:700'}d.textContent=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),big?1300:2600)}
+
+/* 새 세트 저장 (골든벨 퀴즈 세트 목록 맨 위에 추가) */
+function addSet(title,items){
+  const sets=mySets();const s={id:uid(),title,items,updated:Date.now()};sets.unshift(s);
+  if(!save(KEY_SETS,sets)){toast('브라우저 저장 공간이 가득 찼어요');return null}
+  return s;
+}
+
+/* 엑셀·시트 붙여넣기 파서 (골든벨 퀴즈와 같은 규칙) */
+function parseTable(text){
+  text=text.replace(/\r\n?/g,'\n');
+  let sep='\t';
+  if(!text.includes('\t')) sep=text.includes(' | ')?' | ':(text.includes(' / ')?' / ':'\t');
+  if(sep!=='\t') return text.split('\n').filter(l=>l.trim()).map(l=>{const i=l.indexOf(sep);return i<0?[l]:[l.slice(0,i),l.slice(i+sep.length)]});
+  const rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}
+    else if(c==='"'&&cell===''){q=true}
+    else if(c==='\t'){row.push(cell);cell=''}
+    else if(c==='\n'){row.push(cell);rows.push(row);row=[];cell=''}
+    else cell+=c;
+  }
+  row.push(cell);rows.push(row);
+  return rows.filter(r=>r.some(c=>c.trim()));
+}
+function rowsToItems(rows){
+  rows=rows.map(r=>r.map(c=>c==null?'':String(c).trim())).filter(r=>r.some(Boolean));
+  let start=0;const h=(rows[0]?.[0]||'')+(rows[0]?.[1]||'');
+  if(rows.length&&/문제|질문|question/i.test(h)&&/정답|답|answer/i.test(h))start=1;
+  let bad=0;
+  const items=rows.slice(start).map(r=>{
+    const o={q:r[0]||'',a:r[1]||''};
+    let img=r[6];if(!img&&r.length===3&&/^https?:\/\//i.test(r[2]))img=r[2];else if(r.slice(2,6).some(Boolean)){
+      o.ch=[r[2],r[3],r[4],r[5]].map(c=>c||'');const m=o.a.match(/^[1-4①②③④]$/);
+      o.ci=m?('1234'.indexOf(o.a)+1||'①②③④'.indexOf(o.a)+1)-1:o.ch.indexOf(o.a);
+      if(o.ci<0){o.ci=0;bad++}o.a=o.ch[o.ci];
+    }
+    if(img&&/^https?:\/\//i.test(img))o.img=img;return o}).filter(x=>x.q||x.img);
+  return {items,bad};
+}
+function csvToTsv(t){let out='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
+  if(c==='"'){if(q&&t[i+1]==='"'){out+='""';i++}else{q=!q;out+=c}}else if(c===','&&!q)out+='\t';else out+=c}return out}
+function fromJSON(txt){
+  const d=JSON.parse(txt);const arr=Array.isArray(d)?d:d.items||[];
+  return {title:d.title,items:arr.filter(x=>x&&x.q&&x.a).map(x=>{const o={q:String(x.q),a:String(x.a)};
+    if(Array.isArray(x.ch)){o.ch=[0,1,2,3].map(j=>String(x.ch[j]||''));o.ci=Math.min(3,Math.max(0,+x.ci||0));o.a=o.ch[o.ci]}
+    else if(Array.isArray(x.w)&&x.w.length){o.ch=[o.a,...x.w.slice(0,3)].map(String);while(o.ch.length<4)o.ch.push('');o.ci=0}
+    if(typeof x.img==='string'&&/^https?:\/\//i.test(x.img))o.img=x.img;return o})};
+}
+
+/* 엑셀 파일 열기: 브라우저 안에서만 읽고 서버로 보내지 않음 */
+const XLSX_SRC='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+let xlsxP=null;
+function loadXlsx(){if(window.XLSX)return Promise.resolve(window.XLSX);
+  return xlsxP||(xlsxP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=XLSX_SRC;sc.onload=()=>res(window.XLSX);sc.onerror=()=>{xlsxP=null;rej(new Error('load'))};document.head.appendChild(sc)}))}
+$('#openFile').addEventListener('click',()=>{$('#xlsFile').value='';$('#xlsFile').click()});
+$('#xlsFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const base=f.name.replace(/\.[^.]+$/,'');
+  try{
+    let sheets=[];
+    if(/\.json$/i.test(f.name)){const j=fromJSON(await f.text());sheets=[{name:j.title||base,items:j.items}]}
+    else if(/\.(csv|tsv|txt)$/i.test(f.name)){let txt=await f.text();if(/\.csv$/i.test(f.name))txt=csvToTsv(txt);sheets=[{name:base,rows:parseTable(txt)}]}
+    else{toast('엑셀 파일을 읽는 중이에요…');
+      const X=await loadXlsx();const wb=X.read(await f.arrayBuffer(),{type:'array'});
+      sheets=wb.SheetNames.map(n=>({name:n,rows:X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''})}))}
+    let made=0,total=0,bad=0,first=null;
+    sheets.forEach(sh=>{const r=sh.items?{items:sh.items,bad:0}:rowsToItems(sh.rows);if(!r.items.length)return;
+      const s=addSet(sheets.length>1?`${base} · ${sh.name}`:(sh.items?sh.name:base),r.items);if(!s)return;
+      first=first||s;made++;total+=r.items.length;bad+=r.bad});
+    if(!made){toast('문제를 찾지 못했어요. A열 문제·B열 정답 형식인지 확인해 주세요');return}
+    cfg.sel='my:'+first.id;saveCfg();renderSetSel();
+    toast(`${made}개 세트, ${total}문제를 가져왔어요${bad?` (객관식 정답 확인 필요 ${bad}개)`:''}`);
+  }catch(err){console.error(err);toast('파일을 읽지 못했어요. 인터넷 연결을 확인하거나, 엑셀에서 복사해 붙여넣기를 써 주세요')}
+});
+$('#getTemplate').addEventListener('click',async()=>{
+  const rows=[['문제','정답','보기1','보기2','보기3','보기4','그림 주소'],
+    ['우리나라의 수도는?','서울','','','','',''],
+    ['다음 중 곤충이 아닌 것은?','3','개미','나비','거미','메뚜기',''],
+    ['그림 속 동물의 이름은?','판다','','','','','https://예시-그림-주소.png']];
+  try{const X=await loadXlsx();const wb=X.utils.book_new();const ws=X.utils.aoa_to_sheet(rows);
+    ws['!cols']=[{wch:40},{wch:12},{wch:12},{wch:12},{wch:12},{wch:12},{wch:30}];
+    X.utils.book_append_sheet(wb,ws,'문제');X.writeFile(wb,'문제세트_양식.xlsx');toast('양식을 받았어요. 시트를 여러 개 만들면 세트도 여러 개로 들어가요');
+  }catch(e){try{await navigator.clipboard.writeText(rows.map(r=>r.join('\t')).join('\n'));toast('양식을 내려받지 못해 표를 복사했어요. 엑셀 A1에 붙여넣으세요')}catch(_){toast('양식을 내려받지 못했어요')}}
+});
+$('#togglePaste').addEventListener('click',()=>{$('#pasteWrap').classList.toggle('hidden');if(!$('#pasteWrap').classList.contains('hidden'))$('#pasteTitle').focus()});
+$('#pasteSave').addEventListener('click',()=>{
+  const rows=parseTable($('#pasteBox').value);
+  const {items,bad}=rowsToItems(rows);
+  if(!items.length){toast('붙여넣은 문제가 없어요');return}
+  const s=addSet(($('#pasteTitle').value||'').trim()||'새 문제 세트',items);if(!s)return;
+  $('#pasteBox').value='';$('#pasteTitle').value='';$('#pasteWrap').classList.add('hidden');
+  cfg.sel='my:'+s.id;saveCfg();renderSetSel();
+  toast(`${items.length}문제를 내 세트로 저장했어요${bad?` (객관식 ${bad}개는 정답을 보기에서 못 찾아 ①로 정했어요)`:''}`);
+});
+
+/* ---------- 소리 ---------- */
+let ac=null,muted=load(KEY_SOUND,false);
+function tone(f,d,type='sine',v=.25,when=0,slide=0){
+  if(muted)return;
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+    const t=ac.currentTime+when,o=ac.createOscillator(),g=ac.createGain();
+    o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);
+    g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02)}catch(e){}
+}
+const SND={
+  dudung(){tone(110,.35,'sine',.6,0,55);tone(90,.6,'sine',.7,.45,40);tone(220,.15,'triangle',.15,.45)},
+  ok(){[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.22,i*.09))},
+  no(){tone(200,.5,'sawtooth',.15,0,90)},
+  open(){[784,988,1175,1568].forEach((f,i)=>tone(f,.3,'sine',.18,i*.06))},
+  bad(){[392,370,349,330].forEach((f,i)=>tone(f,.35,'triangle',.2,i*.22))},
+  meh(){tone(300,.3,'square',.08);tone(300,.3,'square',.08,.3)},
+  magic(){[660,880,660,990,1320].forEach((f,i)=>tone(f,.22,'sine',.2,i*.08))},
+  tick(){tone(880,.08,'square',.08)},
+  fanfare(){[523,523,523,659,784,659,784,1047].forEach((f,i)=>tone(f,.28,'triangle',.22,i*.14))}
+};
+function setSnd(){$('#sndBtn').textContent=muted?'🔇':'🔊'}
+
+/* ---------- 게임 진행 ---------- */
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function pickW(table){const ent=Object.entries(table);const sum=ent.reduce((s,[,w])=>s+w,0);let r=Math.random()*sum;for(const [k,w] of ent){if((r-=w)<0)return k}return ent[0][0]}
+
+function startGame(){
+  refreshSet();
+  if(!loaded.length){$('#setStatus').scrollIntoView({behavior:'smooth',block:'center'});return}
+  const opts={shuffle:cfg.shuffle,minus:cfg.minus,special:cfg.special,odds:cfg.odds,kid:cfg.mode==='kid',floor:cfg.floor,steal:cfg.steal,time:cfg.time};
+  const qs=(opts.shuffle?shuffle(loaded):loaded.slice()).map(x=>Object.assign({},x,{_opts:x.opts?(x.shuffleOpts?shuffle(x.opts):x.opts.slice()):null}));
+  G={opts,qs,
+     teams:Array.from({length:cfg.teamN},(_,i)=>({n:(cfg.names[i]||DEF_NAMES[i]).trim()||DEF_NAMES[i],c:COLORS[i],s:0})),
+     qi:0,cur:0,tries:0,phase:'q',box:null,giftKey:null,rec:null};
+  show('game');renderBoard();renderQ();
+}
+function show(id){['setup','game','result'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id));$('#cafebar').classList.toggle('hidden',id==='game');window.scrollTo(0,0)}
+
+function renderBoard(){
+  $('#board').innerHTML=G.teams.map((t,i)=>`<div class="team ${i===G.cur?'cur':''}" data-i="${i}" style="--tc:${t.c}" title="클릭하면 이 팀 차례로 바꿔요">
+    <div class="nm"><span class="dot" style="background:${t.c}"></span>${esc(t.n)}</div>
+    <div class="sc">${t.s}</div>
+    <div class="adj"><button data-d="-10" aria-label="${esc(t.n)} 10점 빼기">−10</button><button data-d="10" aria-label="${esc(t.n)} 10점 더하기">+10</button></div></div>`).join('');
+  $('#prog').textContent=`${Math.min(G.qi+1,G.qs.length)} / ${G.qs.length}`;
+}
+$('#board').addEventListener('click',e=>{
+  const card=e.target.closest('.team');if(!card)return;const i=+card.dataset.i;
+  const adj=e.target.closest('[data-d]');
+  if(adj){addScore(i,+adj.dataset.d);return}
+  if(G.phase==='q'&&G.tries===0){G.cur=i;renderBoard();renderQ(true)}
+});
+function floatAt(i,txt,good){
+  const el=$(`.team[data-i="${i}"]`);if(!el)return;el.classList.remove('pulse');void el.offsetWidth;el.classList.add('pulse');
+  const f=document.createElement('span');f.className='float';f.style.color=good?'var(--good)':'var(--bad)';f.textContent=txt;el.appendChild(f);
+}
+function addScore(i,d){
+  const t=G.teams[i];t.s+=d;if(G.opts.floor&&t.s<0)t.s=0;renderBoard();floatAt(i,(d>0?'+':'')+d,d>=0);
+}
+
+let timerId=null;
+function stopTimer(){clearInterval(timerId);timerId=null}
+function renderQ(keepTimer){
+  const q=G.qs[G.qi],t=G.teams[G.cur];
+  if(!keepTimer)stopTimer();
+  const mc=!!q._opts;
+  G.phase='q';
+  $('#qcard').innerHTML=`
+    <span class="turn" style="background:${t.c}">🙋 ${esc(t.n)} 차례${G.tries?' (도전 기회!)':''}</span>
+    ${G.opts.time?`<div class="timer" id="tm"><i></i></div>`:''}
+    <div class="qtext">${esc(q.q)}</div>
+    ${q.img?`<img class="qimg" src="${esc(q.img)}" alt="">`:''}
+    ${mc?`<div class="choices">${q._opts.map((o,i)=>`<button class="choice" data-o="${i}"><span class="n">${i+1}</span>${esc(o)}</button>`).join('')}</div>`
+        :`<div id="ansArea"></div><div class="acts"><button class="btn honey" id="revealBtn">정답 보기</button></div>`}
+    ${q.hint?`<div class="hint"><button class="btn ghost" id="hintBtn">💡 힌트</button></div>`:''}`;
+  if(G.opts.time&&!keepTimer)startTimer();
+}
+function startTimer(){
+  let left=G.opts.time;const total=left;
+  const upd=()=>{const tm=$('#tm');if(!tm)return;tm.querySelector('i').style.width=(left/total*100)+'%';tm.classList.toggle('low',left<=5)};
+  requestAnimationFrame(upd);
+  timerId=setInterval(()=>{left--;upd();if(left<=3&&left>0)SND.tick();
+    if(left<=0){stopTimer();if(G.phase==='q'){toast('⏰ 시간 끝!',true);judge(false)}}},1000);
+}
+
+$('#qcard').addEventListener('click',e=>{
+  const q=G.qs[G.qi];
+  if(e.target.closest('#hintBtn')){e.target.closest('.hint').textContent='💡 '+q.hint;return}
+  if(e.target.closest('#revealBtn')){
+    stopTimer();G.phase='reveal';
+    $('#ansArea').innerHTML=`<div class="answer">정답: ${esc(q.a)}</div>`;
+    e.target.closest('.acts').innerHTML=`<button class="btn ok" id="markOk">⭕ 맞았어요</button><button class="btn no" id="markNo">❌ 틀렸어요</button>`;
+    return;
+  }
+  if(e.target.closest('#markOk')){judge(true);return}
+  if(e.target.closest('#markNo')){judge(false);return}
+  if(e.target.closest('#nextBtn')){nextQ();return}
+  if(e.target.closest('#stealBtn')){G.tries=1;G.cur=(G.cur+1)%G.teams.length;renderBoard();renderQ();return}
+  const c=e.target.closest('.choice');
+  if(c&&G.phase==='q'){
+    const pick=q._opts[+c.dataset.o];const ok=pick===q.a;
+    document.querySelectorAll('.choice').forEach(b=>{const v=q._opts[+b.dataset.o];b.disabled=true;
+      if(v===q.a)b.classList.add('ok');else if(b===c)b.classList.add('no');else b.classList.add('dim')});
+    judge(ok);
+  }
+});
+
+function judge(ok){
+  stopTimer();G.phase='judged';
+  const q=G.qs[G.qi];
+  if(ok){SND.ok();setTimeout(openGiftStage,900);return}
+  SND.no();
+  /* 도전 기회는 객관식에서만(정답 공개형은 이미 정답이 보였으므로) */
+  const canSteal=G.opts.steal&&G.tries===0&&G.teams.length>1&&!!q._opts;
+  if(q._opts)document.querySelectorAll('.choice').forEach(b=>{b.disabled=true;
+    if(q._opts[+b.dataset.o]===q.a){if(canSteal)b.classList.remove('ok');else{b.classList.remove('dim');b.classList.add('ok')}}});
+  const acts=$('#qcard .acts')||Object.assign(document.createElement('div'),{className:'acts'});
+  if(!acts.parentNode)$('#qcard').appendChild(acts);
+  if(!q._opts&&!$('#ansArea .answer'))$('#ansArea').innerHTML=`<div class="answer">정답: ${esc(q.a)}</div>`;
+  acts.innerHTML=(canSteal?`<button class="btn honey" id="stealBtn">🔁 ${esc(G.teams[(G.cur+1)%G.teams.length].n)} 도전!</button>`:'')+`<button class="btn" id="nextBtn">다음 문제 ▶</button>`;
+}
+
+/* ---------- 선물 무대 ---------- */
+function boxTable(box){
+  const o=G.opts,t={};
+  for(const [k,w0] of Object.entries(box.t)){
+    const g=GIFTS[k];let w=w0;
+    if(g.sp&&!o.special)continue;
+    if(g.p<0&&!o.minus)continue;
+    if(o.kid){ if(isGood(g))w*=2; else if(k==='bomb')w=0; else if(g.p<0)w*=.4 }
+    if(w>0)t[k]=w;
+  }
+  if(!Object.keys(t).length)t.cookie=1;
+  return t;
+}
+function openGiftStage(){
+  G.phase='gift';$('#stage').classList.remove('done');
+  const ws=BOXES.map(b=>b.w);let r=Math.random()*ws.reduce((a,b)=>a+b);let box=BOXES[0];
+  for(const b of BOXES){if((r-=b.w)<0){box=b;break}}
+  G.box=box;G.giftKey=pickW(boxTable(box));
+  const t=G.teams[G.cur];
+  $('#stage').innerHTML=`
+    <div class="say">이번에는 선물입니다!</div>
+    <p class="who">정답을 맞힌 <b style="color:${t.c}">${esc(t.n)}</b>, 상자를 열기 전에 골라 주세요</p>
+    <div class="boxarea"><div class="gift ${box.cls}" id="gift" style="--bc:${box.bc};--rb:${box.rb}">
+      <div class="lid"></div><div class="body"></div><div class="tag">${box.tag}</div><div class="prize" id="prize"></div></div></div>
+    <div class="boxname">${box.n}</div><div class="clue">${box.clue}</div>
+    <div class="pick" id="pick">
+      <button class="btn honey" id="keepBtn">🙋 우리 팀이 가질래요</button>
+      <button class="btn" id="giveBtn">🎁 다른 팀에게 줄래요</button>
+    </div>
+    <div class="tgt hidden" id="tgt"></div>
+    <div class="reveal hidden" id="reveal"></div>
+    ${G.opts.odds?`<p class="odds">${oddsText(box)}</p>`:''}`;
+  $('#overlay').classList.remove('hidden');
+  SND.dudung();
+  setTimeout(()=>$('#keepBtn')&&$('#keepBtn').focus(),900);
+}
+function oddsText(box){
+  const t=boxTable(box);const sum=Object.values(t).reduce((a,b)=>a+b,0);
+  const good=Object.entries(t).filter(([k])=>isGood(GIFTS[k])).reduce((s,[,w])=>s+w,0);
+  return `이 상자에 좋은 선물이 들었을 가능성: 약 ${Math.round(good/sum*100)}%`;
+}
+function teamButtons(list,attr){return list.map(x=>`<button ${attr}="${x.i}" style="background:${x.t.c}">${esc(x.t.n)} <small style="opacity:.85">(${x.t.s}점)</small></button>`).join('')}
+$('#stage').addEventListener('click',e=>{
+  if(e.target.closest('#keepBtn')){reveal(G.cur);return}
+  if(e.target.closest('#giveBtn')){
+    const others=G.teams.map((t,i)=>({t,i})).filter(x=>x.i!==G.cur);
+    if(others.length===1){reveal(others[0].i);return}
+    $('#pick').classList.add('hidden');
+    const tg=$('#tgt');tg.classList.remove('hidden');
+    tg.innerHTML=`<div style="width:100%;font-size:20px;font-weight:700">누구에게 줄까요?</div>`+teamButtons(others,'data-i')+`<button id="backBtn" style="background:transparent;box-shadow:inset 0 0 0 2px #FFF4E0">← 다시 고르기</button>`;
+    return;
+  }
+  if(e.target.closest('#backBtn')){$('#tgt').classList.add('hidden');$('#pick').classList.remove('hidden');return}
+  const tb=e.target.closest('#tgt [data-i]');if(tb){reveal(+tb.dataset.i);return}
+  const sb=e.target.closest('[data-sp]');if(sb){applySpecial(+sb.dataset.sp);return}
+  if(e.target.closest('#stageNext')){$('#overlay').classList.add('hidden');nextQ()}
+});
+function nextBtnHtml(){return `<div class="pick"><button class="btn honey" id="stageNext">${G.qi+1>=G.qs.length?'🏆 결과 보기':'다음 문제 ▶'}</button></div>`}
+function reveal(to){
+  $('#pick').classList.add('hidden');$('#tgt').classList.add('hidden');const od=$('.odds');if(od)od.classList.add('hidden');$('#stage').classList.add('done');
+  G.rec=to;
+  const g=GIFTS[G.giftKey],kept=to===G.cur,rec=G.teams[to];
+  $('#gift').className='gift open';$('#prize').textContent=g.e;
+  SND.open();
+  setTimeout(()=>{
+    const r=$('#reveal');r.classList.remove('hidden');
+    const recTag=`<span style="color:${rec.c};background:#FFF4E0;border-radius:10px;padding:2px 10px">${esc(rec.n)}</span>`;
+    if(g.sp){
+      SND.magic();
+      const others=G.teams.map((t,i)=>({t,i})).filter(x=>x.i!==to);
+      r.innerHTML=`<div class="pname">${g.e} ${g.n}</div>
+        <div class="sdesc">→ ${recTag} 에게! ${esc(g.d)}</div>
+        <div class="sdesc" style="font-weight:700">${esc(rec.n)}, ${g.sp==='swap'?'점수를 바꿀':'10점을 가져올'} 팀을 골라 주세요</div>
+        <div class="tgt">${teamButtons(others,'data-sp')}</div>`;
+      return;
+    }
+    if(g.p>0)SND.ok();else if(g.p<0)SND.bad();else SND.meh();
+    const msg=kept?(g.p>0?'나이스! 좋은 선택이었어요 🎉':g.p<0?'아이고… 이번엔 운이 없었네요 😵':'휴, 본전이에요 😅')
+                  :(g.p>0?'앗, 착한 선물이 되어 버렸어요 😇':g.p<0?'작전 성공! 😎':'아무 일도 없었어요 🤷');
+    r.innerHTML=`<div class="pname">${g.e} ${g.n}</div>
+      <div class="pts" style="color:${g.p>0?'#7EE0A6':g.p<0?'#FF8A7A':'#FFF4E0'}">${g.p>0?'+':''}${g.p}점</div>
+      <div class="msg">→ ${recTag} 에게! ${msg}</div>${nextBtnHtml()}`;
+    addScore(to,g.p);
+    setTimeout(()=>$('#stageNext')&&$('#stageNext').focus(),50);
+  },900);
+}
+function applySpecial(ti){
+  const g=GIFTS[G.giftKey],a=G.teams[G.rec],b=G.teams[ti];let line;
+  if(g.sp==='swap'){
+    const sa=a.s,sb=b.s;a.s=sb;b.s=sa;renderBoard();
+    floatAt(G.rec,'🔄',sb>=sa);floatAt(ti,'🔄',sa>=sb);
+    line=`${esc(a.n)} ${sa}점 ⇄ ${esc(b.n)} ${sb}점`;
+    (sb>sa?SND.ok:sb<sa?SND.bad:SND.meh)();
+  }else{
+    const take=G.opts.floor?Math.min(10,Math.max(0,b.s)):10;
+    b.s-=take;a.s+=take;renderBoard();
+    if(take){floatAt(G.rec,'+'+take,true);floatAt(ti,'−'+take,false)}
+    line=take?`${esc(b.n)}에게서 ${take}점을 가져왔어요!`:`${esc(b.n)}은 가져갈 점수가 없었어요 😅`;
+    (take?SND.ok:SND.meh)();
+  }
+  $('#reveal').innerHTML=`<div class="pname">${g.e} ${g.n}</div><div class="pts" style="font-size:clamp(30px,5vw,56px);color:#FFF4E0">${line}</div>${nextBtnHtml()}`;
+  setTimeout(()=>$('#stageNext')&&$('#stageNext').focus(),50);
+}
+function nextQ(){
+  G.qi++;G.tries=0;
+  if(G.qi>=G.qs.length){endGame();return}
+  G.cur=G.qi%G.teams.length;renderBoard();renderQ();
+}
+
+/* ---------- 결과 ---------- */
+function endGame(){
+  stopTimer();$('#overlay').classList.add('hidden');
+  const sorted=G.teams.slice().sort((a,b)=>b.s-a.s);
+  const medal=['🥇','🥈','🥉'];let rank=0,prev=null;
+  $('#rank').innerHTML=sorted.map((t,i)=>{if(t.s!==prev){rank=i;prev=t.s}
+    return `<div style="${rank===0?`border-color:${t.c}`:''}"><span>${medal[rank]||(rank+1)+'등'}</span><span class="dot" style="background:${t.c}"></span>${esc(t.n)}<span class="s" style="color:${t.c}">${t.s}점</span></div>`}).join('');
+  show('result');SND.fanfare();confetti();
+}
+function confetti(){
+  for(let i=0;i<70;i++){const c=document.createElement('i');c.className='confetti';
+    c.style.left=Math.random()*100+'vw';c.style.background=COLORS[i%6];
+    c.style.animationDuration=(2+Math.random()*2.5)+'s';c.style.animationDelay=Math.random()*.8+'s';
+    document.body.appendChild(c);setTimeout(()=>c.remove(),5500)}
+}
+
+/* ---------- 버튼 ---------- */
+$('#startBtn').addEventListener('click',startGame);
+$('#againBtn').addEventListener('click',startGame);
+$('#homeBtn').addEventListener('click',()=>{show('setup');renderSetSel()});
+$('#endBtn').addEventListener('click',()=>{const b=$('#endBtn');if(b.dataset.c){endGame();return}
+  b.dataset.c='1';b.textContent='정말 끝낼까요? 한 번 더 누르기';
+  setTimeout(()=>{delete b.dataset.c;b.textContent='게임 끝내기'},3000)});
+$('#sndBtn').addEventListener('click',()=>{muted=!muted;save(KEY_SOUND,muted);setSnd();if(!muted)SND.tick()});
+$('#fsBtn').addEventListener('click',()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}});
+document.addEventListener('keydown',e=>{
+  if(!G||$('#game').classList.contains('hidden')||!$('#overlay').classList.contains('hidden'))return;
+  if(G.phase==='q'&&/^[1-9]$/.test(e.key)){const b=$(`.choice[data-o="${+e.key-1}"]`);if(b)b.click()}
+});
+
+renderTeams();renderOpts();renderSetSel();setSnd();
+}
+</script>
+</body>
+</html>
