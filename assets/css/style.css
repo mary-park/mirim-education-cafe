@@ -297,3 +297,11 @@ fieldset.field { border: 0; padding: 0; margin: 0 0 18px; }
   .sign-tagline { display: none; }
   .rulebook-body, .rulebook-cover { padding: 24px 20px; }
 }
+
+/* 사장님 테스트 선반 (사장님 모드에서만 보임) */
+.owner-testing { margin-top: 24px; padding: 20px 24px; border: 2px dashed var(--wood-dark); border-radius: 18px; background: #FFF8EA; }
+.owner-testing h2 { margin: 0 0 6px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.owner-testing h2 span { font-family: inherit; font-size: 13px; padding: 3px 10px; border-radius: 999px; background: var(--green); color: #fff; }
+.owner-testing p { margin: 0 0 14px; }
+.owner-testing-list { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.owner-testing-off { font-size: 14px; }

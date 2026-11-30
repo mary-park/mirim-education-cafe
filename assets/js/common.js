@@ -8,6 +8,12 @@ const NAV = [
   { href: "owner.html", label: "카페 사장님", key: "owner" }
 ];
 
+// 사장님 모드: owner.html?owner=on 으로 켜고 ?owner=off 로 끔 (이 브라우저에만 저장)
+// 정적 사이트라 진짜 잠금은 아니고, 준비 중인 박스의 테스트 버튼을 방문자 화면에서 숨기는 용도예요.
+function isOwner() {
+  try { return localStorage.getItem("cafe.ownerMode") === "on"; } catch (e) { return false; }
+}
+
 const STATUS_LABEL = { open: "개봉 완료", brewing: "개발 중", sealed: "개봉 예정" };
 
 // 선이 있는 단순한 SVG 아이콘 (장식용)

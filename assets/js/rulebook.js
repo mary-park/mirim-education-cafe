@@ -35,6 +35,7 @@ renderFooter();
             <span class="prop">${ICONS.coffee}</span>
             <h2>${app.status === "brewing" ? "지금 열심히 만드는 중이에요" : "아직 포장을 뜯는 중이에요"}</h2>
             <p>${app.status === "brewing" ? "개발이 끝나면 이 자리에서 바로 플레이할 수 있어요." : "이 박스는 곧 개봉됩니다. 커피 한 잔 하며 조금만 기다려 주세요."}</p>
+            ${isOwner() && app.testUrl ? `<a class="btn btn--primary" href="${escapeHtml(app.testUrl)}">사장님 테스트하기</a>` : ""}
             <a class="btn btn--ghost" href="index.html">다른 박스 둘러보기</a>
           </div>
         </div>`;

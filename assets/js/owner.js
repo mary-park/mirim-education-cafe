@@ -1,5 +1,14 @@
 // 카페 사장님: data/owner.json의 소개를 보여 줌
 renderHeader("owner");
+
+// ?owner=on / ?owner=off 로 사장님 모드 전환 후 주소에서 지움
+(() => {
+  const v = new URLSearchParams(location.search).get("owner");
+  if (v === "on" || v === "off") {
+    try { v === "on" ? localStorage.setItem("cafe.ownerMode", "on") : localStorage.removeItem("cafe.ownerMode"); } catch (e) {}
+    history.replaceState(null, "", location.pathname);
+  }
+})();
 renderFooter();
 
 const OWNER_ICONS = {
@@ -63,6 +72,12 @@ const OWNER_ICONS = {
         </section>
       </div>
 
+      ${isOwner() ? `<section class="owner-testing" aria-labelledby="testing-title">
+        <h2 id="testing-title">사장님 테스트 선반 <span>사장님 모드 켜짐</span></h2>
+        <p>준비 중인 박스예요. 방문자에게는 '개발 중'으로만 보여요.</p>
+        <div class="owner-testing-list">${apps.filter((a) => a.status !== "open" && a.testUrl).map((a) => `<a class="btn btn--primary" href="${escapeHtml(a.testUrl)}">${escapeHtml(a.name)} 테스트</a>`).join("") || "<span>테스트할 박스가 없어요.</span>"}</div>
+        <a class="owner-testing-off" href="owner.html?owner=off">이 브라우저에서 사장님 모드 끄기</a>
+      </section>` : ""}
       <div class="owner-actions">
         <a class="btn btn--primary" href="collection.html">사장님이 만든 박스 보기</a>
         <a class="btn btn--ghost" href="suggest.html">사장님께 확장팩 제안하기</a>
