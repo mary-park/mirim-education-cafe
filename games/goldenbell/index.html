@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>판 뒤집기 · 에듀케이션 카페</title>
+<title>골든벨 퀴즈 · 에듀케이션 카페</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
@@ -88,6 +88,16 @@ table.items textarea{min-height:44px;padding:8px 10px;field-sizing:content}
 .it-tools .tag{font-size:12px;border-radius:999px;padding:3px 9px;background:#EFE5D2;color:var(--wood-d)}
 .it-tools .tag.mc{background:#E3EEF9;color:var(--blue)}
 .sound-btn{min-width:44px}
+/* sample drawer */
+.drawer-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;max-height:62vh;overflow:auto;text-align:left;padding:4px}
+.smp{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff;display:flex;flex-direction:column;gap:6px}
+.smp .c{font-size:12px;border-radius:999px;padding:2px 9px;align-self:flex-start}
+.smp .c.k{background:#FFF0CC;color:#8A5A00}.smp .c.v{background:#E3EEF9;color:var(--blue)}
+.smp h4{margin:0;font-family:"Jua";font-weight:400;font-size:20px}
+.smp .w{font-size:13px;color:var(--muted)}
+.smp .row{margin-top:auto}
+.filters{display:flex;gap:6px;justify-content:center;margin:8px 0 14px;flex-wrap:wrap}
+.filters button.on{background:var(--wood);color:#fff;border-color:var(--wood-d)}
 /* setup */
 .setup-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 @media (max-width:860px){.setup-grid{grid-template-columns:1fr}}
@@ -197,8 +207,8 @@ body.playing .top{display:none}
 <body>
 <header class="top">
   <a class="brand" href="../../">
-    <span class="logo">🃏</span>
-    <span><b>판 뒤집기</b><small>에듀케이션 카페 · 교실 게임 도구</small></span>
+    <span class="logo">🔔</span>
+    <span><b>골든벨 퀴즈</b><small>에듀케이션 카페 · 교실 게임 도구</small></span>
   </a>
   <nav class="tabs">
     <button data-view="edit" class="on">① 문제 세트</button>
@@ -224,6 +234,9 @@ body.playing .top{display:none}
     <div class="grid2">
       <aside class="card">
         <div class="row"><h3 style="margin:0">내 문제 세트</h3><span class="spacer"></span><button class="small primary" id="newSet">+ 새 세트</button></div>
+        <div class="row" style="margin-top:10px"><button class="small sun" id="openDrawer" style="flex:1">📚 샘플 서랍 (창체·계기교육)</button></div>
+        <div class="row" style="margin-top:6px"><button class="small" id="openFile" style="flex:1">📂 엑셀 파일 열기</button><button class="small" id="getTemplate">양식 받기</button></div>
+        <input type="file" id="xlsFile" accept=".xlsx,.xls,.csv,.tsv,.txt" hidden>
         <div class="setlist" id="setList"></div>
         <p class="hint" style="margin-top:14px">세트는 <b>이 브라우저</b>에 저장돼요. 다른 컴퓨터(교실 전자칠판 등)에서 쓰려면 <b>공유 링크</b>를 보내세요.</p>
       </aside>
@@ -241,7 +254,7 @@ body.playing .top{display:none}
         </div>
 
         <div class="paste">
-          <div class="row"><b>엑셀·구글 시트에서 붙여넣기</b><span class="spacer"></span><span class="hint">A 문제 · B 정답 · C~F 보기1~4(객관식만) · G 그림 주소</span></div>
+          <div class="row"><b>엑셀·구글 시트에서 붙여넣기</b><span class="spacer"></span><span class="hint">A 문제 · B 정답 · C~F 보기1~4(객관식만) · G 그림 주소 · 파일째 넣으려면 왼쪽 <b>엑셀 파일 열기</b></span></div>
           <textarea id="pasteBox" rows="4" style="margin-top:8px" placeholder="예)&#10;우리나라의 수도는?	서울&#10;3 × 7 = ?	21"></textarea>
           <div class="row" style="margin-top:8px">
             <button class="small primary" id="pasteAdd">아래에 추가</button>
@@ -332,6 +345,7 @@ body.playing .top{display:none}
 <div class="overlay" id="cfOverlay" hidden style="z-index:80"><div class="modal" style="max-width:520px"><p class="jua" id="cfMsg" style="font-size:24px;margin:6px 0 22px;white-space:pre-line"></p><div class="acts"><button id="cfNo">취소</button><button class="primary" id="cfYes">확인</button></div></div></div>
 <div class="toast" id="toast"></div>
 
+<script src="samples.js"></script>
 <script>
 (() => {
 "use strict";
@@ -367,7 +381,9 @@ const SAMPLE = {title:"샘플 · 우리 반 상식 퀴즈", items:[
 ])};
 
 /* ---------- 저장소 ---------- */
-const KEY_SETS="eduCafe.flip.sets.v1", KEY_CFG="eduCafe.flip.cfg.v1", KEY_GAME="eduCafe.flip.game.v1";
+const KEY_SETS="eduCafe.goldenbell.sets.v1", KEY_CFG="eduCafe.goldenbell.cfg.v1", KEY_GAME="eduCafe.goldenbell.game.v1";
+/* 예전 이름(판 뒤집기)으로 저장된 데이터 옮기기 */
+try{[["sets","sets"],["cfg","cfg"],["game","game"]].forEach(([a])=>{const o="eduCafe.flip."+a+".v1",n="eduCafe.goldenbell."+a+".v1";if(localStorage.getItem(o)!=null&&localStorage.getItem(n)==null)localStorage.setItem(n,localStorage.getItem(o))});if(localStorage.getItem("eduCafe.goldenbell.sound")!=null&&localStorage.getItem("eduCafe.goldenbell.sound")==null)localStorage.setItem("eduCafe.goldenbell.sound",localStorage.getItem("eduCafe.goldenbell.sound"))}catch(e){}
 function load(k,fb){try{const v=localStorage.getItem(k);return v?JSON.parse(v):fb}catch(e){return fb}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -381,8 +397,8 @@ let sharedSet = null;
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function ask(msg){return new Promise(res=>{$("#cfMsg").textContent=msg;$("#cfOverlay").hidden=false;const done=v=>{$("#cfOverlay").hidden=true;res(v)};$("#cfYes").onclick=()=>done(true);$("#cfNo").onclick=()=>done(false)})}
-function askText(msg,val=""){return new Promise(res=>{$("#cfMsg").innerHTML=esc(msg)+'<input id="cfInput" style="margin-top:14px;font-family:inherit;font-size:16px">';$("#cfInput").value=val;$("#cfOverlay").hidden=false;$("#cfInput").focus();const done=v=>{$("#cfOverlay").hidden=true;res(v)};$("#cfYes").onclick=()=>done($("#cfInput").value);$("#cfNo").onclick=()=>done(null)})}
+function ask(msg){return new Promise(res=>{$("#cfYes").hidden=false;$("#cfNo").textContent="취소";$("#cfOverlay .modal").style.maxWidth="520px";$("#cfMsg").textContent=msg;$("#cfOverlay").hidden=false;const done=v=>{$("#cfOverlay").hidden=true;res(v)};$("#cfYes").onclick=()=>done(true);$("#cfNo").onclick=()=>done(false)})}
+function askText(msg,val=""){return new Promise(res=>{$("#cfYes").hidden=false;$("#cfNo").textContent="취소";$("#cfOverlay .modal").style.maxWidth="520px";$("#cfMsg").innerHTML=esc(msg)+'<input id="cfInput" style="margin-top:14px;font-family:inherit;font-size:16px">';$("#cfInput").value=val;$("#cfOverlay").hidden=false;$("#cfInput").focus();const done=v=>{$("#cfOverlay").hidden=true;res(v)};$("#cfYes").onclick=()=>done($("#cfInput").value);$("#cfNo").onclick=()=>done(null)})}
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove("show"),2200)}
 const cur=()=>sets.find(s=>s.id===curId)||sets[0];
 function persistSets(){if(!save(KEY_SETS,sets))toast("브라우저 저장 공간이 가득 찼어요. 큰 그림을 빼거나 그림 주소로 넣어 주세요")}
@@ -393,13 +409,13 @@ function cleanItems(items){return items.map(x=>{
   return o}).filter(x=>x.q||x.img)}
 
 /* ---------- 효과음 (파일 없이 Web Audio로 합성) ---------- */
-let soundOn=load("eduCafe.flip.sound",true), AC=null;
+let soundOn=load("eduCafe.goldenbell.sound",true), AC=null;
 function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}if(AC.state==="suspended")AC.resume();return AC}
 function tone(f,d,{type="sine",v=.18,t=0,to=null}={}){const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain(),s0=c.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,s0);if(to)o.frequency.exponentialRampToValueAtTime(to,s0+d);g.gain.setValueAtTime(.0001,s0);g.gain.exponentialRampToValueAtTime(v,s0+.015);g.gain.exponentialRampToValueAtTime(.0001,s0+d);o.connect(g).connect(c.destination);o.start(s0);o.stop(s0+d+.05)}
 function noise(d,{v=.5,t=0,f=900}={}){const c=ac();if(!c)return;const n=c.createBuffer(1,c.sampleRate*d,c.sampleRate),a=n.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/a.length,2);const src=c.createBufferSource(),lp=c.createBiquadFilter(),g=c.createGain(),s0=c.currentTime+t;src.buffer=n;lp.type="lowpass";lp.frequency.setValueAtTime(f,s0);lp.frequency.exponentialRampToValueAtTime(80,s0+d);g.gain.value=v;src.connect(lp).connect(g).connect(c.destination);src.start(s0)}
 const SFX={
   flip(){tone(320,.16,{type:"triangle",to:900,v:.12});noise(.12,{v:.12,f:4000})},
-  ok(){[784,988,1319].forEach((f,i)=>tone(f,.22,{t:i*.09,v:.16}))},
+  ok(){[[1319,.9,.16],[2637,.6,.05],[3951,.4,.025]].forEach(([f,d,v])=>{tone(f,d,{v});tone(f,d,{v,t:.18})})},
   no(){tone(220,.38,{type:"sawtooth",to:110,v:.1});tone(233,.38,{type:"square",to:117,v:.05})},
   points(){tone(988,.1,{type:"square",v:.08});tone(1319,.35,{type:"square",t:.09,v:.08})},
   double(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,.16,{type:"triangle",t:i*.06,v:.14}))},
@@ -413,7 +429,7 @@ const SFX={
 };
 function sfx(name){if(!soundOn)return;try{SFX[name]&&SFX[name]()}catch(e){}}
 function renderSound(){document.querySelectorAll(".sound-btn").forEach(b=>{b.textContent=soundOn?"🔊":"🔇";b.title=soundOn?"소리 끄기":"소리 켜기";b.setAttribute("aria-pressed",String(!soundOn))})}
-document.querySelectorAll(".sound-btn").forEach(b=>b.onclick=()=>{soundOn=!soundOn;save("eduCafe.flip.sound",soundOn);renderSound();if(soundOn)sfx("points");toast(soundOn?"소리를 켰어요":"소리를 껐어요")});
+document.querySelectorAll(".sound-btn").forEach(b=>b.onclick=()=>{soundOn=!soundOn;save("eduCafe.goldenbell.sound",soundOn);renderSound();if(soundOn)sfx("points");toast(soundOn?"소리를 켰어요":"소리를 껐어요")});
 renderSound();
 
 /* ---------- 그림 (작게 줄여 브라우저에 저장) ---------- */
@@ -517,25 +533,96 @@ function parseTable(text){
   row.push(cell); rows.push(row);
   return rows.filter(r=>r.some(c=>c.trim()));
 }
-function pasteItems(replace){
-  const rows=parseTable($("#pasteBox").value);
-  if(!rows.length){toast("붙여넣은 내용이 없어요");return}
-  let start=0; const h=(rows[0][0]||"")+(rows[0][1]||"");
-  if(/문제|질문|question/i.test(h)&&/정답|답|answer/i.test(h)) start=1;
+function rowsToItems(rows){
+  rows=rows.map(r=>r.map(c=>c==null?"":String(c).trim())).filter(r=>r.some(Boolean));
+  let start=0; const h=(rows[0]?.[0]||"")+(rows[0]?.[1]||"");
+  if(rows.length&&/문제|질문|question/i.test(h)&&/정답|답|answer/i.test(h)) start=1;
   let bad=0;
   const items=rows.slice(start).map(r=>{
-    r=r.map(c=>(c||"").trim()); const o={q:r[0],a:r[1]||""};
+    const o={q:r[0]||"",a:r[1]||""};
     let img=r[6]; if(!img&&r.length===3&&/^https?:\/\//i.test(r[2]))img=r[2]; else if(r.slice(2,6).some(Boolean)){
       o.ch=[r[2],r[3],r[4],r[5]].map(c=>c||""); const m=o.a.match(/^[1-4①②③④]$/);
       o.ci=m?("1234".indexOf(o.a)+1||"①②③④".indexOf(o.a)+1)-1:o.ch.indexOf(o.a);
       if(o.ci<0){o.ci=0;bad++} o.a=o.ch[o.ci];
     }
     if(img&&/^https?:\/\//i.test(img))o.img=img; return o}).filter(x=>x.q||x.img);
-  const noAns=items.filter(x=>!x.a).length;
+  return {items,header:!!start,bad,noAns:items.filter(x=>!x.a).length};
+}
+function pasteItems(replace){
+  const rows=parseTable($("#pasteBox").value);
+  if(!rows.length){toast("붙여넣은 내용이 없어요");return}
+  const {items,header,bad,noAns}=rowsToItems(rows);
   const s=cur(); s.items = replace?items:cleanItems(s.items).concat(items); s.updated=Date.now();
   persistSets(); $("#pasteBox").value=""; renderEdit();
-  $("#pasteInfo").textContent=`${items.length}문제 ${replace?"로 바꿨어요":"추가했어요"}${start?" (머리글 줄 제외)":""}${noAns?` · 정답 빈칸 ${noAns}개`:""}${bad?` · 객관식 ${bad}개는 정답을 보기에서 못 찾아 ①로 해 뒀어요`:""}`;
+  $("#pasteInfo").textContent=`${items.length}문제 ${replace?"로 바꿨어요":"추가했어요"}${header?" (머리글 줄 제외)":""}${noAns?` · 정답 빈칸 ${noAns}개`:""}${bad?` · 객관식 ${bad}개는 정답을 보기에서 못 찾아 ①로 해 뒀어요`:""}`;
 }
+
+/* ---------- 엑셀 파일 열기 (브라우저 안에서만 읽음, 서버로 보내지 않음) ---------- */
+const XLSX_SRC="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
+let xlsxP=null;
+function loadXlsx(){ if(window.XLSX)return Promise.resolve(window.XLSX);
+  return xlsxP||(xlsxP=new Promise((res,rej)=>{const sc=document.createElement("script");sc.src=XLSX_SRC;sc.onload=()=>res(window.XLSX);sc.onerror=()=>{xlsxP=null;rej(new Error("load"))};document.head.appendChild(sc)})) }
+function addSet(title,items){const s={id:uid(),title,items,updated:Date.now()};sets.unshift(s);curId=s.id;return s}
+$("#openFile").onclick=()=>{$("#xlsFile").value="";$("#xlsFile").click()};
+$("#xlsFile").onchange=async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const base=f.name.replace(/\.[^.]+$/,"");
+  try{
+    let sheets=[];
+    if(/\.(csv|tsv|txt)$/i.test(f.name)){
+      let txt=await f.text(); if(/\.csv$/i.test(f.name)) txt=csvToTsv(txt);
+      sheets=[{name:base,rows:parseTable(txt)}];
+    } else {
+      toast("엑셀 파일을 읽는 중이에요…");
+      const X=await loadXlsx(); const wb=X.read(await f.arrayBuffer(),{type:"array"});
+      sheets=wb.SheetNames.map(n=>({name:n,rows:X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:""})}));
+    }
+    let made=0,total=0,bad=0;
+    sheets.forEach(sh=>{const r=rowsToItems(sh.rows);if(!r.items.length)return;
+      addSet(sheets.length>1?`${base} · ${sh.name}`:base,r.items);made++;total+=r.items.length;bad+=r.bad});
+    if(!made){toast("문제를 찾지 못했어요. A열 문제·B열 정답 형식인지 확인해 주세요");return}
+    persistSets(); renderEdit();
+    toast(`${made}개 세트, ${total}문제를 가져왔어요${bad?` (객관식 정답 확인 필요 ${bad}개)`:""}`);
+  }catch(err){ console.error(err); toast("파일을 읽지 못했어요. 인터넷 연결을 확인하거나, 엑셀에서 복사해 붙여넣기를 써 주세요") }
+};
+function csvToTsv(t){ /* 따옴표를 지키며 쉼표를 탭으로 */
+  let out="",q=false; for(let i=0;i<t.length;i++){const c=t[i];
+    if(c==='"'){ if(q&&t[i+1]==='"'){out+='""';i++} else {q=!q;out+=c} }
+    else if(c===","&&!q) out+="\t"; else out+=c }
+  return out;
+}
+$("#getTemplate").onclick=async()=>{
+  const rows=[["문제","정답","보기1","보기2","보기3","보기4","그림 주소"],
+    ["우리나라의 수도는?","서울","","","","",""],
+    ["다음 중 곤충이 아닌 것은?","3","개미","나비","거미","메뚜기",""],
+    ["그림 속 동물의 이름은?","판다","","","","","https://예시-그림-주소.png"]];
+  try{ const X=await loadXlsx(); const wb=X.utils.book_new(); const ws=X.utils.aoa_to_sheet(rows);
+    ws["!cols"]=[{wch:40},{wch:12},{wch:12},{wch:12},{wch:12},{wch:12},{wch:30}];
+    X.utils.book_append_sheet(wb,ws,"문제"); X.writeFile(wb,"골든벨퀴즈_양식.xlsx"); toast("양식을 받았어요. 시트를 여러 개 만들면 세트도 여러 개로 들어가요");
+  }catch(e){ await copyText(rows.map(r=>r.join("\t")).join("\n")); toast("양식을 내려받지 못해 표를 복사했어요. 엑셀 A1에 붙여넣으세요") }
+};
+
+/* ---------- 샘플 서랍 ---------- */
+function sampleItems(sm){return sm.items.map(r=>typeof r[1]==="number"?{q:r[0],ch:r[2].slice(),ci:r[1]-1,a:r[2][r[1]-1]}:{q:r[0],a:r[1]})}
+function openDrawer(filter="전체"){
+  const list=(window.GB_SAMPLES||[]); const cats=["전체",...new Set(list.map(x=>x.cat))];
+  const shown=list.filter(x=>filter==="전체"||x.cat===filter);
+  $("#cfMsg").innerHTML=`<div style="white-space:normal;font-size:16px"><span class="jua" style="font-size:30px">📚 샘플 서랍</span><br><span class="hint" style="font-family:inherit">가져오면 내 세트로 복사돼요. 수업 전에 문제와 정답을 한 번 확인해 주세요.</span>
+    <div class="filters">${cats.map(c=>`<button class="small ${c===filter?"on":""}" data-f="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+    <div class="drawer-grid">${shown.map(x=>`<div class="smp"><span class="c ${x.cat==="계기교육"?"k":"v"}">${esc(x.cat)} · ${esc(x.grade)}</span><h4>${esc(x.title)}</h4><span class="w">${esc(x.when)} · ${x.items.length}문제 (객관식 ${x.items.filter(r=>typeof r[1]==="number").length})</span>
+      <div class="row"><button class="small" data-take="${esc(x.id)}">가져오기</button><button class="small primary" data-play="${esc(x.id)}">바로 게임</button></div></div>`).join("")}</div></div>`;
+  const box=$("#cfOverlay .modal"); box.style.maxWidth="980px"; $("#cfYes").hidden=true; $("#cfNo").textContent="닫기";
+  $("#cfOverlay").hidden=false;
+  const close=()=>{$("#cfOverlay").hidden=true;box.style.maxWidth="520px";$("#cfYes").hidden=false;$("#cfNo").textContent="취소"};
+  $("#cfNo").onclick=close;
+  $("#cfMsg").querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>openDrawer(b.dataset.f));
+  const take=id=>{const sm=list.find(x=>x.id===id);const ex=sets.find(s=>s.sample===id);if(ex){curId=ex.id;return ex}
+    const s=addSet(sm.title,sampleItems(sm));s.sample=id;persistSets();return s};
+  $("#cfMsg").querySelectorAll("[data-take]").forEach(b=>b.onclick=()=>{take(b.dataset.take);close();show("edit");toast("내 세트로 가져왔어요. 고쳐서 써도 돼요")});
+  $("#cfMsg").querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>{take(b.dataset.play);close();show("setup")});
+}
+$("#openDrawer").onclick=()=>openDrawer();
+
 $("#pasteAdd").onclick=()=>pasteItems(false);
 $("#pasteReplace").onclick=async()=>{if(cleanItems(cur().items).length&&!await ask("지금 문제를 모두 지우고 붙여넣은 내용으로 바꿀까요?"))return;pasteItems(true)};
 $("#copyTsv").onclick=async()=>{
@@ -816,7 +903,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#overlay").hidd
 const saved=load(KEY_GAME,null);
 if(saved&&saved.cards&&!saved.done){game=saved;game.hist=game.hist||[];$("#tabGame").hidden=false}
 renderEdit(); checkHash();
-window.__flip={get game(){return game},applyReward,dealCounts,parseTable,encodeSet,decodeSet};
+window.__gb={get game(){return game},applyReward,dealCounts,parseTable,encodeSet,decodeSet};
 })();
 </script>
 </body>

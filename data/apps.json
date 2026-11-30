@@ -59,15 +59,15 @@
       "cover": "assets/img/apps/dawon-cover.webp"
     },
     {
-      "id": "flip",
-      "name": "판 뒤집기",
+      "id": "goldenbell",
+      "name": "골든벨 퀴즈",
       "floor": "class",
       "status": "brewing",
       "color": "#1E4D43",
       "accent": "#F2B33D",
-      "boxLine": "문제 맞히고 카드 뒤집는 팀 대항전",
-      "teaser": "문제만 붙여넣으면 바로 시작하는 카드 뒤집기 팀 퀴즈",
-      "summary": "엑셀에서 문제와 정답을 복사해 붙여넣으면 번호 카드 판이 만들어져요. 팀이 카드를 골라 문제를 맞히면 카드가 뒤집히며 점수·2배·폭탄·뺏기·교환 보상이 나와요. 주관식·객관식(보기 4개)·그림 문제를 쓸 수 있고, 2~6팀 점수판과 되돌리기, 효과음이 있어요.",
+      "boxLine": "카드 골라 맞히는 우리 반 팀 대항 퀴즈",
+      "teaser": "문제만 붙여넣으면 바로 시작하는 팀 대항 골든벨 퀴즈",
+      "summary": "엑셀 파일을 열거나 문제·정답을 복사해 붙여넣으면 번호 카드 판이 만들어져요. 팀이 카드를 골라 문제를 맞히면 카드가 뒤집히며 점수·2배·폭탄·뺏기·교환 보상이 나와요. 주관식·객관식(보기 4개)·그림 문제를 쓸 수 있고, 한글날·독도의 날·안전교육 같은 창체·계기교육 샘플 세트 12개가 들어 있어요. 2~6팀 점수판, 되돌리기, 효과음도 있어요.",
       "audience": "초등 1~6학년 학급 전체 (전자칠판·TV 한 대)",
       "time": "10~20분",
       "difficulty": 1,
@@ -76,7 +76,8 @@
         "JavaScript",
         "Web Audio"
       ],
-      "testUrl": "games/flip/"
+      "testUrl": "games/goldenbell/",
+      "cover": "assets/img/apps/goldenbell-cover.webp"
     }
   ]
 }

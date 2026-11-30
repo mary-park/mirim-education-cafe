@@ -49,18 +49,18 @@
 
 ## 준비 중인 앱을 사장님만 테스트하기
 
-- `status`를 `brewing`으로 두고 `"testUrl": "games/flip/"`처럼 테스트 주소를 넣습니다. 방문자에게는 '개발 중' 박스로만 보이고 플레이 버튼이 없습니다.
+- `status`를 `brewing`으로 두고 `"testUrl": "games/goldenbell/"`처럼 테스트 주소를 넣습니다. 방문자에게는 '개발 중' 박스로만 보이고 플레이 버튼이 없습니다.
 - 내 브라우저에서 `owner.html?owner=on`을 한 번 열면 **사장님 모드**가 켜집니다. 카페 사장님 페이지에 '사장님 테스트 선반'이, 룰북에 '사장님 테스트하기' 버튼이 생깁니다. 끄려면 `owner.html?owner=off`.
 - GitHub Pages는 공개 호스팅이라 진짜 비밀번호 잠금은 아닙니다. 주소를 아는 사람은 열 수 있으니, 보안이 필요한 내용은 넣지 마세요. (게임 페이지에는 검색 제외 표시 `noindex`를 넣었습니다.)
-- 공개할 때는 `status`를 `open`으로 바꾸고 `"url": "games/flip/"`, `released` 날짜를 넣습니다.
+- 공개할 때는 `status`를 `open`으로 바꾸고 `"url": "games/goldenbell/"`, `released` 날짜를 넣습니다.
 
 ## 교실 게임 도구
 
 | 폴더 | 이름 | 설명 |
 |---|---|---|
-| `games/flip/` | 판 뒤집기 | 문제 세트 편집기(엑셀 붙여넣기·객관식·그림·공유 링크) + 카드 뒤집기 팀 퀴즈(2~6팀, 보상 카드, 효과음) |
+| `games/goldenbell/` | 골든벨 퀴즈 | 문제 세트 편집기(엑셀 파일 열기·붙여넣기·객관식·그림·공유 링크), 샘플 서랍(`games/goldenbell/samples.js`, 창체·계기교육 12세트) + 카드 뒤집기 팀 퀴즈(2~6팀, 보상 카드, 효과음) |
 
-판 뒤집기 붙여넣기 열 순서: `A 문제 · B 정답 · C~F 보기1~4(객관식만, 정답 칸은 1~4 또는 보기 글자) · G 그림 주소`
+골든벨 퀴즈 붙여넣기 열 순서: `A 문제 · B 정답 · C~F 보기1~4(객관식만, 정답 칸은 1~4 또는 보기 글자) · G 그림 주소`
 
 ## 플레이 로그 쓰는 방법
 
@@ -94,7 +94,7 @@ python -m http.server 8000
 
 ## 이미지
 
-`assets/img/cafe/`의 카페 배경·소품·나뭇결과 `assets/img/apps/dawon-cover.webp`는 Higgsfield(GPT Image 2.6)로 만든 일러스트입니다.
+`assets/img/cafe/`의 카페 배경·소품·나뭇결과 `assets/img/apps/dawon-cover.webp`는 Higgsfield(GPT Image 2.6)로 만든 일러스트입니다. `assets/img/apps/goldenbell-cover.webp`(골든벨 퀴즈 표지)와 다른 버전 `goldenbell-cover-alt.webp`도 같은 방식으로 만들었습니다.
 
 ## 사장님 소개 고치기
 
