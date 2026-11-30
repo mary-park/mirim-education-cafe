@@ -79,6 +79,27 @@
       "testUrl": "games/goldenbell/",
       "cover": "assets/img/apps/goldenbell-cover.webp",
       "boxName": "골든벨\n퀴즈"
+    },
+    {
+      "id": "fishing",
+      "name": "월척 낚시 퀴즈",
+      "floor": "class",
+      "status": "brewing",
+      "color": "#17608F",
+      "accent": "#F2B33D",
+      "boxLine": "문제 맞히고 낚싯대 골라\n전설의 물고기 낚기",
+      "teaser": "정답을 맞히면 낚싯대 A·B·C 중 하나를 골라 물고기를 낚는 팀 대항 퀴즈",
+      "summary": "골든벨 퀴즈와 같은 문제 세트로 바로 할 수 있어요. 문제를 순서대로 풀고, 맞힌 팀은 안전한 대나무 낚싯대·보통 낚싯대·모험 황금 낚싯대 중 하나를 골라요. 일반부터 전설까지 희귀한 물고기일수록 점수가 커요. 헌 장화 같은 꽝도 나와서 역전이 자주 일어나요.",
+      "audience": "초등 1~6학년 학급 전체 (전자칠판·TV 한 대)",
+      "time": "10~20분",
+      "difficulty": 1,
+      "tech": [
+        "HTML",
+        "JavaScript",
+        "Web Audio"
+      ],
+      "testUrl": "games/fishing/",
+      "boxName": "월척\n낚시 퀴즈"
     }
   ]
 }
