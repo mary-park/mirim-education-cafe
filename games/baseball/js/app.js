@@ -121,7 +121,7 @@ function go(st){
     if (mode()==='bat') G.cur.forecast = PKEYS[Math.floor(Math.random()*4)];
     if (cfg.time) startTimer();
   }
-  if (st === 'choose'){ S3.toAim && S3.toAim(); setTimeout(() => S3.showZone ? S3.showZone(G.state === 'choose' || G.state === 'anim') : $('zone').classList.remove('hide'), 650); }
+  if (st === 'choose'){ S3.toAim && S3.toAim(); setTimeout(() => { S3.showZone ? S3.showZone(G.state === 'choose' || G.state === 'anim') : $('zone').classList.remove('hide'); fitChoose(); }, 650); }
   render();
 }
 function startTimer(){
@@ -318,6 +318,16 @@ document.addEventListener('keydown', e => {
 
 /* ---------- 시작 ---------- */
 window.simulate = simulate;
+/* 휴대폰·태블릿: 점수판을 장면 밖으로 */
+(() => { const bd = document.querySelector('.board'), mq = matchMedia('(max-width:900px)');
+  const place = () => { if (mq.matches){ bd.classList.add('out'); $('panel').before(bd); } else { bd.classList.remove('out'); $('stage').append(bd); } };
+  place(); mq.addEventListener ? mq.addEventListener('change', place) : mq.addListener(place); })();
+/* 휴대폰·세로 화면: 칸을 고를 때 스트라이크 존과 구종 고르기가 한 화면에 보이게 스크롤 */
+function fitChoose(){
+  if (!matchMedia('(max-width:900px),(max-aspect-ratio:5/4)').matches || G.state !== 'choose') return;
+  const z = $('zone').getBoundingClientRect(); if (!z.height) return;
+  window.scrollBy({top: z.top - 10, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
+}
 if (S3.mount) S3.mount($('stage'), $('zone'));
 if (!S3.ok){ $('nogl').classList.remove('hide'); S3.showZone = v => $('zone').classList.toggle('hide', !v); }
 const fromPage = QSET.fromPage();

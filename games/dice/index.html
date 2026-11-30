@@ -187,6 +187,10 @@ textarea{min-height:130px;resize:vertical;font-size:14px}
 
 /* ---------- 창 ---------- */
 #modal{position:fixed;inset:0;z-index:50;background:rgba(10,10,20,.6);display:grid;place-items:center;padding:16px}
+/* 휴대폰: 실제 보이는 높이(dvh)에 맞추고, 넘치면 바깥도 스크롤 */
+#modal{overflow-y:auto;place-items:safe center;overscroll-behavior:contain}
+#modal>.sheet{margin:auto;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px)}
+@media(max-width:600px){#modal{padding:10px}#modal>.sheet{max-height:calc(100dvh - 20px)}.qhead .sub{flex-basis:100%;order:3;font-size:14px}}
 #modal[hidden]{display:none}
 .sheet{position:relative;background:var(--panel);border-radius:26px;width:min(980px,96vw);max-height:94vh;overflow:auto;padding:clamp(18px,3vw,34px);box-shadow:0 14px 0 rgba(0,0,0,.25);animation:sheetIn .25s ease-out}
 .sheet.n{width:min(560px,94vw);text-align:center}

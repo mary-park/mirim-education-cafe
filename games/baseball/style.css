@@ -116,5 +116,13 @@ table{border-collapse:collapse;font-size:15px;width:100%}td,th{border:1px solid 
   .tools{position:static;margin:0 12px 18px}
   .board{min-width:0;max-width:60vw;padding:6px 8px}.tm .sc{font-size:22px}.tm .nm{font-size:15px}
 }
-@media(max-width:600px){.opts,.pitches{grid-template-columns:1fr}#forecast{font-size:15px;top:auto;bottom:12px}}
+@media(max-width:600px){.opts{grid-template-columns:1fr}#forecast{font-size:15px;top:auto;bottom:12px}.pitches{grid-template-columns:1fr 1fr;gap:6px}.pc{grid-template-columns:28px 1fr;gap:6px;padding:7px 8px!important}.pc .mini{width:26px;height:26px}.pc span span{display:none}.pc strong{font-size:17px}}
+
+/* 휴대폰·태블릿: 점수판을 3D 장면 밖(장면과 문제 창 사이)으로 옮겨 스트라이크 존을 가리지 않게 */
+.board.out{position:static;margin:10px 12px 0;min-width:0;max-width:none;background:#141d3d;padding:6px 10px}
+.board.out .rd{border:0;margin:0 0 4px;padding:0 2px;font-size:15px}
+.board.out #teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:2px 8px}
+.board.out .tm .nm{font-size:15px}.board.out .tm .sc{font-size:22px}
+.board.out .tm button{min-height:28px;min-width:28px}
+@media (max-width:600px){.board.out .tm button{display:none}.board.out #teams{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.stage{height:52vh;min-height:320px}}
 @media(prefers-reduced-motion:reduce){#speed.on{animation:none}}
