@@ -121,6 +121,13 @@ table.items textarea{min-height:44px;padding:8px 10px;field-sizing:content}
 .dw-body{max-height:62vh;overflow:auto;padding:4px 4px 8px}
 .drawer-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
 .smp{border:1px solid var(--line);border-radius:16px;padding:16px 18px;background:#fff;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 0 var(--line)}
+.smp{position:relative}
+.smp .smp-top{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:12px;align-items:start}
+.smp .txt{display:flex;flex-direction:column;gap:8px;min-width:0}
+.smp .pic{width:104px;height:104px;border-radius:14px;object-fit:cover;background:#FBF3E2;border:1px solid var(--line)}
+.smp .emo{width:104px;height:104px;border-radius:14px;display:grid;place-items:center;font-size:54px;background:linear-gradient(160deg,#FFF6E0,#F4E3C1);border:1px solid var(--line)}
+.dw-detail .hero{display:flex;gap:16px;align-items:center;margin-bottom:10px}
+.dw-detail .hero .pic,.dw-detail .hero .emo{width:120px;height:120px;flex:none}
 .smp .c{font-size:14px;font-weight:600;border-radius:999px;padding:3px 11px;align-self:flex-start}
 .smp .c.k{background:#FFF0CC;color:#7A4E00}.smp .c.v{background:#E3EEF9;color:#1F4F86}
 .smp h4{margin:2px 0 0;font-family:"Jua";font-weight:400;font-size:23px;line-height:1.3;color:var(--ink)}
@@ -656,6 +663,7 @@ $("#getTemplate").onclick=async()=>{
 /* ---------- 샘플 서랍 ---------- */
 function sampleItems(sm){return sm.items.map(r=>typeof r[1]==="number"?{q:r[0],ch:r[2].slice(),ci:r[1]-1,a:r[2][r[1]-1]}:{q:r[0],a:r[1]})}
 /* ---------- 샘플 서랍 ---------- */
+function smpPic(x){return x.img?`<img class="pic" src="${esc(x.img)}" alt="" loading="lazy">`:`<span class="emo" aria-hidden="true">${esc(x.emoji||"🔔")}</span>`}
 let dwFilter="전체";
 function sampleListHTML(items){return `<ol class="sv-list">${items.map((x,i)=>`<li><span class="no">${i+1}</span><div><div>${esc(x.q)}</div>${isMc(x)?`<div class="chl">${x.ch.map((c,j)=>`<span class="${j===x.ci?"ok":""}">${j===x.ci?"✅ ":""}${"①②③④"[j]} ${esc(c)}</span>`).join("")}</div>`:`<div class="ans">정답: ${esc(x.a)}</div>`}</div></li>`).join("")}</ol>`}
 function openDrawer(detail=null){
@@ -663,11 +671,10 @@ function openDrawer(detail=null){
   if(detail){
     const sm=list.find(x=>x.id===detail), items=sampleItems(sm), have=sets.some(s=>s.sample===sm.id);
     dw.innerHTML=`<div class="dw-detail"><button class="small back" id="dwBack">← 서랍으로 돌아가기</button>
-      <span class="smp"><span class="c ${sm.cat==="계기교육"?"k":"v"}">${esc(sm.cat)} · ${esc(sm.grade)}</span></span>
-      <h3>${esc(sm.title)}</h3><p class="dw-sub">${esc(sm.when)} · ${items.length}문제 (객관식 ${items.filter(isMc).length}문제)<br>정답을 미리 확인하고, 고칠 곳이 있으면 내 세트로 가져와서 고쳐 주세요.</p>
+      <div class="hero smp" style="border:none;padding:0;box-shadow:none;background:none;flex-direction:row">${smpPic(sm)}<div style="display:flex;flex-direction:column;gap:6px"><span class="c ${sm.cat==="계기교육"?"k":"v"}">${esc(sm.cat)} · ${esc(sm.grade)}</span>
+      <h3>${esc(sm.title)}</h3></div></div><p class="dw-sub">${esc(sm.when)} · ${items.length}문제 (객관식 ${items.filter(isMc).length}문제)<br>정답을 미리 확인하고, 고칠 곳이 있으면 내 세트로 가져와서 고쳐 주세요.</p>
       <div class="dw-body">${sampleListHTML(items)}</div>
       <div class="dw-foot"><button id="dwTake">${have?"내 세트에서 열기":"내 세트로 가져오기"}</button><button class="primary" id="dwPlay">이 세트로 게임 준비 →</button></div></div>`;
-    $("#dw .smp").style.cssText="border:none;padding:0;box-shadow:none;background:none";
     $("#dwBack").onclick=()=>openDrawer();
     $("#dwTake").onclick=()=>{takeSample(sm.id);closeDrawer();renderEdit();toast("내 세트로 가져왔어요. 고쳐서 써도 돼요")};
     $("#dwPlay").onclick=()=>{takeSample(sm.id);closeDrawer();show("setup")};
@@ -677,9 +684,9 @@ function openDrawer(detail=null){
       <p class="dw-sub">창체·계기교육 시간에 바로 쓸 수 있는 문제 세트예요.<br><b>문제 보기</b>로 먼저 확인하고, 가져오거나 바로 게임을 시작하세요.</p>
       <div class="filters">${cats.map(c=>`<button class="${c===dwFilter?"on":""}" data-f="${esc(c)}">${esc(c)}</button>`).join("")}</div>
       <div class="dw-body"><div class="drawer-grid">${shown.map(x=>{const mc=x.items.filter(r=>typeof r[1]==="number").length;return `<div class="smp">
-        <span class="c ${x.cat==="계기교육"?"k":"v"}">${esc(x.cat)} · ${esc(x.grade)}</span>
+        <div class="smp-top"><div class="txt"><span class="c ${x.cat==="계기교육"?"k":"v"}">${esc(x.cat)} · ${esc(x.grade)}</span>
         <h4>${esc(x.title)}</h4>
-        <div class="w">${esc(x.when)}<br><b>${x.items.length}문제</b> · 객관식 ${mc}문제</div>
+        <div class="w">${esc(x.when)}<br><b>${x.items.length}문제</b> · 객관식 ${mc}문제</div></div>${smpPic(x)}</div>
         <div class="acts3"><button data-view="${esc(x.id)}">🔍 문제 보기</button><button data-take="${esc(x.id)}">가져오기</button><button class="primary" data-play="${esc(x.id)}">바로 게임</button></div></div>`}).join("")}</div></div>
       <div class="dw-foot"><button id="dwClose">닫기</button></div>`;
     dw.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{dwFilter=b.dataset.f;openDrawer()});
