@@ -7,7 +7,7 @@
 <title>골든벨 퀴즈 · 에듀케이션 카페</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --cream:#FBF6EC; --paper:#FFFDF8; --wood:#8B5E3C; --wood-d:#6B4429; --wood-l:#C9A27A;
@@ -18,7 +18,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0}
-body{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:var(--ink);background:var(--cream);line-height:1.5;word-break:keep-all;overflow-wrap:break-word}
+body{font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:var(--ink);background:var(--cream);line-height:1.5;word-break:keep-all;overflow-wrap:break-word}
 h1,h2,h3,h4,.hint,.rd,.res,.q,.a,.legend li,.setitem .t,.smp h4,.request small,label{text-wrap:balance}
 p,li{text-wrap:pretty}
 h1,h2,h3,.jua{font-family:"Jua","Pretendard",sans-serif;font-weight:400}
@@ -109,16 +109,33 @@ table.items textarea{min-height:44px;padding:8px 10px;field-sizing:content}
 .sv-list .no{font-family:"Jua";color:var(--wood);font-size:18px;text-align:center}
 .sv-list .ans{color:var(--chalk);font-weight:700;font-size:14px;margin-top:3px}
 .sv-list .chl{font-size:14px;color:var(--muted);margin-top:3px}
-/* sample drawer */
-.drawer-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;max-height:62vh;overflow:auto;text-align:left;padding:4px}
-.smp{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff;display:flex;flex-direction:column;gap:6px}
-.smp .c{font-size:12px;border-radius:999px;padding:2px 9px;align-self:flex-start}
-.smp .c.k{background:#FFF0CC;color:#8A5A00}.smp .c.v{background:#E3EEF9;color:var(--blue)}
-.smp h4{margin:0;font-family:"Jua";font-weight:400;font-size:20px}
-.smp .w{font-size:13px;color:var(--muted)}
-.smp .row{margin-top:auto}
-.filters{display:flex;gap:6px;justify-content:center;margin:8px 0 14px;flex-wrap:wrap}
-.filters button.on{background:var(--wood);color:#fff;border-color:var(--wood-d)}
+/* sample drawer (읽기 쉽게: 본문은 기본 글꼴, 제목만 Jua) */
+.dw{max-width:1040px;text-align:left;padding:26px 28px;font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+.modal.dw{text-align:left}
+.dw-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.dw-head h2{margin:0;font-size:32px}
+.dw-sub{color:#5C4A3C;font-size:16px;margin:0 0 14px;line-height:1.6}
+.dw .filters{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}
+.dw .filters button{font-size:16px;padding:8px 16px;border-radius:999px;box-shadow:none}
+.dw .filters button.on{background:var(--wood);color:#fff;border-color:var(--wood-d)}
+.dw-body{max-height:62vh;overflow:auto;padding:4px 4px 8px}
+.drawer-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.smp{border:1px solid var(--line);border-radius:16px;padding:16px 18px;background:#fff;display:flex;flex-direction:column;gap:8px;box-shadow:0 2px 0 var(--line)}
+.smp .c{font-size:14px;font-weight:600;border-radius:999px;padding:3px 11px;align-self:flex-start}
+.smp .c.k{background:#FFF0CC;color:#7A4E00}.smp .c.v{background:#E3EEF9;color:#1F4F86}
+.smp h4{margin:2px 0 0;font-family:"Jua";font-weight:400;font-size:23px;line-height:1.3;color:var(--ink)}
+.smp .w{font-size:15px;color:#5C4A3C;line-height:1.55}
+.smp .w b{color:var(--ink);font-weight:600}
+.smp .acts3{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:6px;margin-top:auto;padding-top:6px}
+.smp .acts3 button{font-size:15px;padding:9px 6px;border-radius:10px;white-space:nowrap}
+.dw-detail .back{font-size:15px;margin-bottom:12px}
+.dw-detail h3{margin:6px 0 4px;font-size:28px}
+.svwrap .sv-list li,.dw .sv-list li{font-size:17px;line-height:1.55}
+.svwrap .sv-list .ans,.dw .sv-list .ans{font-size:16px}
+.svwrap .sv-list .chl,.dw .sv-list .chl{font-size:16px;color:#3A2A1E;display:flex;flex-wrap:wrap;gap:4px 14px}
+.svwrap .sv-list .chl .ok,.dw .sv-list .chl .ok{color:var(--green);font-weight:700}
+.dw-foot{display:flex;justify-content:center;gap:10px;margin-top:16px;flex-wrap:wrap}
+.dw-foot button{font-size:17px;padding:11px 22px}
 /* setup */
 .setup-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 @media (max-width:860px){.setup-grid{grid-template-columns:1fr}}
@@ -255,7 +272,8 @@ body.playing .top{display:none}
     <div class="grid2">
       <aside class="card">
         <div class="side-sec">
-          <h3 class="side-h">📚 만들어진 문제 세트</h3>
+          <div class="row"><h3 class="side-h" style="margin:0">📚 만들어진 문제 세트</h3><span class="spacer"></span><button class="small sun" id="openDrawer">서랍 열기</button></div>
+          <div style="height:8px"></div>
           <div class="chips" id="smpFilter"></div>
           <div class="setlist short" id="smpList"></div>
         </div>
@@ -374,6 +392,7 @@ body.playing .top{display:none}
 
 <div class="overlay" id="overlay" hidden><div class="modal" id="modal"></div></div>
 <div class="overlay" id="cfOverlay" hidden style="z-index:80"><div class="modal" style="max-width:520px"><p class="jua" id="cfMsg" style="font-size:24px;margin:6px 0 22px;white-space:pre-line"></p><div class="acts"><button id="cfNo">취소</button><button class="primary" id="cfYes">확인</button></div></div></div>
+<div class="overlay" id="dwOverlay" hidden style="z-index:75"><div class="modal dw" id="dw" role="dialog" aria-modal="true" aria-label="샘플 서랍"></div></div>
 <div class="toast" id="toast"></div>
 
 <script src="samples.js"></script>
@@ -636,6 +655,46 @@ $("#getTemplate").onclick=async()=>{
 
 /* ---------- 샘플 서랍 ---------- */
 function sampleItems(sm){return sm.items.map(r=>typeof r[1]==="number"?{q:r[0],ch:r[2].slice(),ci:r[1]-1,a:r[2][r[1]-1]}:{q:r[0],a:r[1]})}
+/* ---------- 샘플 서랍 ---------- */
+let dwFilter="전체";
+function sampleListHTML(items){return `<ol class="sv-list">${items.map((x,i)=>`<li><span class="no">${i+1}</span><div><div>${esc(x.q)}</div>${isMc(x)?`<div class="chl">${x.ch.map((c,j)=>`<span class="${j===x.ci?"ok":""}">${j===x.ci?"✅ ":""}${"①②③④"[j]} ${esc(c)}</span>`).join("")}</div>`:`<div class="ans">정답: ${esc(x.a)}</div>`}</div></li>`).join("")}</ol>`}
+function openDrawer(detail=null){
+  const list=window.GB_SAMPLES||[], dw=$("#dw");
+  if(detail){
+    const sm=list.find(x=>x.id===detail), items=sampleItems(sm), have=sets.some(s=>s.sample===sm.id);
+    dw.innerHTML=`<div class="dw-detail"><button class="small back" id="dwBack">← 서랍으로 돌아가기</button>
+      <span class="smp"><span class="c ${sm.cat==="계기교육"?"k":"v"}">${esc(sm.cat)} · ${esc(sm.grade)}</span></span>
+      <h3>${esc(sm.title)}</h3><p class="dw-sub">${esc(sm.when)} · ${items.length}문제 (객관식 ${items.filter(isMc).length}문제)<br>정답을 미리 확인하고, 고칠 곳이 있으면 내 세트로 가져와서 고쳐 주세요.</p>
+      <div class="dw-body">${sampleListHTML(items)}</div>
+      <div class="dw-foot"><button id="dwTake">${have?"내 세트에서 열기":"내 세트로 가져오기"}</button><button class="primary" id="dwPlay">이 세트로 게임 준비 →</button></div></div>`;
+    $("#dw .smp").style.cssText="border:none;padding:0;box-shadow:none;background:none";
+    $("#dwBack").onclick=()=>openDrawer();
+    $("#dwTake").onclick=()=>{takeSample(sm.id);closeDrawer();renderEdit();toast("내 세트로 가져왔어요. 고쳐서 써도 돼요")};
+    $("#dwPlay").onclick=()=>{takeSample(sm.id);closeDrawer();show("setup")};
+  } else {
+    const cats=["전체",...new Set(list.map(x=>x.cat))], shown=list.filter(x=>dwFilter==="전체"||x.cat===dwFilter);
+    dw.innerHTML=`<div class="dw-head"><h2>📚 샘플 서랍</h2></div>
+      <p class="dw-sub">창체·계기교육 시간에 바로 쓸 수 있는 문제 세트예요.<br><b>문제 보기</b>로 먼저 확인하고, 가져오거나 바로 게임을 시작하세요.</p>
+      <div class="filters">${cats.map(c=>`<button class="${c===dwFilter?"on":""}" data-f="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+      <div class="dw-body"><div class="drawer-grid">${shown.map(x=>{const mc=x.items.filter(r=>typeof r[1]==="number").length;return `<div class="smp">
+        <span class="c ${x.cat==="계기교육"?"k":"v"}">${esc(x.cat)} · ${esc(x.grade)}</span>
+        <h4>${esc(x.title)}</h4>
+        <div class="w">${esc(x.when)}<br><b>${x.items.length}문제</b> · 객관식 ${mc}문제</div>
+        <div class="acts3"><button data-view="${esc(x.id)}">🔍 문제 보기</button><button data-take="${esc(x.id)}">가져오기</button><button class="primary" data-play="${esc(x.id)}">바로 게임</button></div></div>`}).join("")}</div></div>
+      <div class="dw-foot"><button id="dwClose">닫기</button></div>`;
+    dw.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{dwFilter=b.dataset.f;openDrawer()});
+    dw.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>openDrawer(b.dataset.view));
+    dw.querySelectorAll("[data-take]").forEach(b=>b.onclick=()=>{takeSample(b.dataset.take);closeDrawer();renderEdit();toast("내 세트로 가져왔어요. 고쳐서 써도 돼요")});
+    dw.querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>{takeSample(b.dataset.play);closeDrawer();show("setup")});
+    $("#dwClose").onclick=closeDrawer;
+  }
+  $("#dwOverlay").hidden=false; dw.querySelector(".dw-body").scrollTop=0;
+}
+function closeDrawer(){$("#dwOverlay").hidden=true}
+$("#openDrawer").onclick=()=>openDrawer();
+$("#dwOverlay").addEventListener("click",e=>{if(e.target.id==="dwOverlay")closeDrawer()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#dwOverlay").hidden)closeDrawer()});
+
 /* 만들어진 문제 세트 (사이드바) */
 let smpFilter="전체", viewSmp=null;
 function renderSamples(){
@@ -654,7 +713,7 @@ function showSample(id){
     <h2 style="margin:8px 0 2px;font-size:30px">${esc(sm.title)}</h2><div class="hint">${esc(sm.when)} · ${items.length}문제 (객관식 ${items.filter(isMc).length})</div>
     <div class="row" style="margin-top:14px"><button class="primary" id="svPlay">이 세트로 게임 준비 →</button><button id="svTake">${have?"내 세트에서 열기":"내 세트로 복사해서 고치기"}</button></div>
     <p class="hint" style="margin:12px 0 0">만들어진 세트는 바로 고칠 수 없어요. 고치려면 내 세트로 복사해 주세요.<br>수업 전에 문제와 정답을 한 번 확인해 주세요.</p>
-    <ol class="sv-list">${items.map((x,i)=>`<li><span class="no">${i+1}</span><div><div>${esc(x.q)}</div>${isMc(x)?`<div class="chl">${x.ch.map((c,j)=>(j===x.ci?"✅":"")+"①②③④"[j]+" "+esc(c)).join("　")}</div>`:`<div class="ans">정답: ${esc(x.a)}</div>`}</div></li>`).join("")}</ol>`;
+    <div class="svwrap">${sampleListHTML(items)}</div>`;
   $("#svPlay").onclick=()=>{takeSample(id);viewSmp=null;show("setup")};
   $("#svTake").onclick=()=>{takeSample(id);viewSmp=null;renderEdit();toast("내 세트로 가져왔어요. 고쳐서 써도 돼요")};
   $("#sampleView").hidden=false; $("#editorCard").hidden=true; renderSamples(); renderSetList(); window.scrollTo(0,0);
