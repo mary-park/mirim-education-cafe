@@ -616,7 +616,7 @@ function loadXlsx(){if(window.XLSX)return Promise.resolve(window.XLSX);
  return xlsxP||(xlsxP=new Promise((res,rej)=>{let k=0;const next=()=>{if(k>=XLSX_SRCS.length){xlsxP=null;rej(new Error('load'));return}
   const sc=document.createElement('script');sc.src=XLSX_SRCS[k++];sc.onload=()=>window.XLSX?res(window.XLSX):next();sc.onerror=()=>{sc.remove();next()};document.head.appendChild(sc)};next()}))}
 async function readTextFile(f){const buf=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(buf);
- if(t.includes('�')){try{t=new TextDecoder('euc-kr').decode(buf)}catch(e){}}return t.replace(/^﻿/,'')}
+ if(t.includes('\uFFFD')){try{t=new TextDecoder('euc-kr').decode(buf)}catch(e){}}return t.replace(/^\uFEFF/,'')}
 
 /* ===== 테마 적용·효과 ===== */
 function applyTheme(th){
