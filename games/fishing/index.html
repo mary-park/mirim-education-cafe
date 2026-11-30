@@ -249,7 +249,7 @@ body.playing .top{display:none}
 .podium .pl .s{margin-left:auto}
 /* ===== 월척 낚시 퀴즈 ===== */
 body.playing{background:#0E3550 radial-gradient(ellipse at top,#1F5F86 0%,#0E3550 70%)}
-.gamewrap{grid-template-columns:1fr 320px}
+@media (min-width:981px){.gamewrap{grid-template-columns:minmax(0,1fr) 320px}}
 .sea{position:relative;min-height:min(68vh,640px);border-radius:24px;overflow:hidden;border:10px solid var(--wood);box-shadow:0 8px 0 #4E301C;
   background:linear-gradient(#BFE6F5 0%,#E4F5FB 26%,#5BB7D9 27%,#2E8DBD 55%,#17608F 100%)}
 .sea .sun{position:absolute;right:8%;top:5%;width:70px;height:70px;border-radius:50%;background:#FFE27A;box-shadow:0 0 40px #FFE27A}
@@ -323,6 +323,38 @@ table.fishes .em{font-size:22px;letter-spacing:2px}
 .catch .card.lostcard span{filter:grayscale(1) brightness(.35);opacity:.75;animation:escape 1.4s ease-in .3s forwards}
 .catch .card.lostcard .poof{position:absolute;right:18px;bottom:20px;font-size:60px;animation:pop .5s .9s both}
 @keyframes escape{0%{transform:none}30%{transform:translateX(-10px) rotate(-8deg)}100%{transform:translateX(260px) rotate(10deg);opacity:0}}
+/* tablet & phone */
+@media (max-width:980px){
+  .scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .team.turn{transform:none}
+  .sea{min-height:420px}
+}
+@media (max-width:600px){
+  body.playing main{padding:10px}
+  .gamebar{gap:6px}
+  .gamebar h2{font-size:20px;width:100%}
+  .gamebar button{padding:6px 9px;font-size:13px}
+  .sea{border-width:6px;border-radius:16px;min-height:380px}
+  .boat .b{font-size:56px}
+  .castbtn{font-size:22px;padding:14px 20px}
+  .team{padding:8px 10px;gap:6px;border-radius:12px}
+  .team .nm{font-size:17px}
+  .team .sc{font-size:26px;min-width:34px}
+  .modal{padding:22px 16px;border-radius:18px}
+  .modal .acts button{font-size:19px;padding:12px 18px}
+  .modal .who{font-size:18px}
+  .mcs{grid-template-columns:1fr}
+  .choose button{font-size:18px;padding:10px 14px}
+  .catch .card{width:170px;height:170px;font-size:88px}
+  .catch .fn{font-size:32px}
+  .casting{height:190px}
+  .dw{padding:18px 14px}
+  .smp .smp-top{grid-template-columns:minmax(0,1fr) 80px}
+  .smp .pic,.smp .emo{width:80px;height:80px;font-size:42px}
+  .smp .acts3 button{font-size:14px}
+}
+.okline{display:table;margin:12px auto 0;padding:8px 18px;border-radius:999px;background:#E8F3EE;color:var(--chalk);font-size:clamp(18px,2vw,24px)}
+.okline b{font-family:"Jua";font-weight:400}
 .ansline{font-size:18px;color:var(--chalk);background:#E8F3EE;border-radius:12px;padding:8px 14px;display:inline-block;margin-bottom:14px}
 .best{margin:6px auto 0;max-width:520px;background:#FFF3D6;border:2px solid #F0D48E;border-radius:16px;padding:12px 16px;font-family:"Jua";font-size:22px}
 @media (prefers-reduced-motion:reduce){.swim,.cloud,.boat,.casting .float,.casting.bite,.catch .card.legend,.sea .wave{animation:none}}
@@ -424,7 +456,7 @@ table.fishes .em{font-size:22px;letter-spacing:2px}
           <div><label for="wrongRule">틀렸을 때</label>
             <select id="wrongRule">
               <option value="miss">물고기가 도망가고 다음 문제로 (빠름)</option>
-              <option value="pass">다음 팀에게 같은 문제로 한 번 기회 주기</option>
+              <option value="pass">다른 팀에게 기회 주기 (선생님이 고르거나 랜덤)</option>
             </select></div>
           <div><label for="timerSec">문제 타이머</label>
             <select id="timerSec">
@@ -462,6 +494,7 @@ table.fishes .em{font-size:22px;letter-spacing:2px}
       <button class="small sound-btn" id="soundGame" title="소리 켜기/끄기">🔊</button>
       <button class="small" id="gUndo">↶ 되돌리기</button>
       <button class="small" id="gFull">⛶ 전체 화면</button>
+      <button class="small" id="gReview" hidden>📝 틀린 문제 복습</button>
       <button class="small" id="gEnd">게임 끝내기</button>
       <button class="small" id="gExit">나가기</button>
     </div>
@@ -928,7 +961,7 @@ function startGame(){
   const items=cleanItems(cur().items); if(!items.length)return;
   game={title:cur().title,cfg:{...cfg},qs:cfg.shuffle?shuffle(items.slice()):items.slice(),qi:0,
     teams:Array.from({length:cfg.teams},(_,i)=>({name:teamName(i),color:TEAM_COLORS[i],emoji:TEAM_EMOJI[i],score:0,catch:[]})),
-    turn:0,log:[],hist:[],done:false,last:null};
+    turn:0,log:[],hist:[],done:false,last:null,missed:[]};
   saveGame(); $("#tabGame").hidden=false; show("game"); renderGame();
 }
 $("#startGame").onclick=async()=>{
@@ -936,7 +969,7 @@ $("#startGame").onclick=async()=>{
   startGame();
 };
 function saveGame(){save(KEY_GAME,game)}
-function snapshot(){return JSON.stringify({qi:game.qi,teams:game.teams,turn:game.turn,log:game.log,done:game.done,last:game.last})}
+function snapshot(){return JSON.stringify({qi:game.qi,teams:game.teams,turn:game.turn,log:game.log,done:game.done,last:game.last,missed:game.missed||[]})}
 function pushHist(){game.hist.push(snapshot());if(game.hist.length>60)game.hist.shift()}
 function fishSpan(c){return `<span class="${c.gold?"g":""}" title="${esc(c.n)}">${c.e}</span>`}
 
@@ -951,6 +984,7 @@ function renderGame(){
   $("#gTitle").textContent=game.title;
   $("#gLeft").textContent=`문제 ${Math.min(game.qi+1,total)} / ${total}`;
   $("#gUndo").disabled=!game.hist.length;
+  $("#gReview").hidden=!(game.done&&missedQs().length);
   $("#boatFlag").textContent=game.done?"낚시 끝!":`${t.emoji} ${t.name}`; $("#boatFlag").style.background=game.done?"var(--wood)":t.color;
   $("#castBtn").hidden=game.done||game.qi>=total;
   $("#castBtn").innerHTML=`🎣 ${esc(t.name)} 문제 낚기`;
@@ -975,7 +1009,8 @@ function renderScores(bumpIdx=[]){
 let timerId=null;
 function stopTimer(){clearInterval(timerId);timerId=null}
 function openModal(html){$("#modal").innerHTML=html;$("#overlay").hidden=false}
-function closeModal(){stopTimer();clearTimeout(castT);$("#overlay").hidden=true}
+function clearPass(){if(game){delete game._origin;delete game._tried;delete game._elim}}
+function closeModal(){stopTimer();clearTimeout(castT);$("#overlay").hidden=true;clearPass()}
 function whoTag(i){const t=game.teams[i];return `<span class="who" style="background:${t.color}">${esc(t.emoji+" "+t.name)}</span>`}
 const MC_COLORS=["#E4572E","#2F6FB5","#D9932A","#3B9A5A"];
 function openQ(team=game.turn,isPass=false,elim=null){
@@ -986,35 +1021,29 @@ function openQ(team=game.turn,isPass=false,elim=null){
     <div class="hint" style="margin-top:8px">${qi+1}번째 문제${mc?" · 객관식":""} · 맞히면 낚싯대를 골라요</div>
     ${okImg(c.img)?`<img class="qimg" src="${esc(c.img)}" alt="${qi+1}번 문제 그림">`:""}
     ${c.q?`<div class="q">${esc(c.q)}</div>`:`<div style="height:18px"></div>`}
-    ${mc?`<div class="mcs" id="mMc">${c.ch.map((t,j)=>t?`<button data-j="${j}" style="background:${MC_COLORS[j]}" ${elim===j?"disabled class='no'":""}><span class="n">${j+1}</span><span>${esc(t)}</span></button>`:"").join("")}</div>
-      <div class="acts"><button class="small" id="mShow">정답 보기</button></div>`
-    :`<div class="a" id="mAns" hidden>${esc(c.a||"(정답 없음)")}</div>
-      <div class="acts" id="mActs"><button class="primary" id="mShow">정답 보기</button></div>
-      <div class="acts" style="margin-top:12px"><button class="sun" id="mOk">⭕ 맞혔어요</button><button id="mNo">❌ 틀렸어요</button></div>`}`);
+    ${mc?`<div class="mcs" id="mMc">${c.ch.map((t,j)=>t?`<button data-j="${j}" style="background:${MC_COLORS[j]}" ${elim&&elim.includes(j)?"disabled class='no'":""}><span class="n">${j+1}</span><span>${esc(t)}</span></button>`:"").join("")}</div>
+      <div class="acts"><button id="mNone">⏭ 아무도 못 맞혔어요</button></div>`
+    :`<div class="acts" style="margin-top:12px"><button class="sun" id="mOk">⭕ 맞혔어요</button><button id="mNo">❌ 틀렸어요</button></div>`}`);
   sfx("cast");
   const sec=game.cfg.timer;
   if(sec){let left=sec;const el=$("#mTimer");const tick=()=>{el.textContent=left;el.classList.toggle("low",left<=5);if(left<=5&&left>0)sfx("tick");if(left<=0){stopTimer();el.textContent="⏰";sfx("no")}left--};tick();timerId=setInterval(tick,1000)}
   $("#mClose").onclick=closeModal;
   if(mc){
-    const reveal=()=>{$("#mMc").querySelectorAll("button").forEach(b=>{b.disabled=true;if(+b.dataset.j===c.ci)b.classList.add("yes");else if(!b.classList.contains("no"))b.classList.add("dim")})};
-    $("#mShow").onclick=()=>{stopTimer();reveal();$("#mShow").replaceWith(Object.assign(document.createElement("span"),{className:"hint",textContent:"정답을 공개했어요. 맞혔는지 골라 주세요"}));
-      const a=document.createElement("div");a.className="acts";a.style.marginTop="12px";a.innerHTML='<button class="sun" id="mOk">⭕ 맞혔어요</button><button id="mNo">❌ 틀렸어요</button>';$("#modal").appendChild(a);
-      $("#mOk").onclick=()=>{sfx("ok");pickRod(team)};$("#mNo").onclick=()=>{sfx("no");wrong(team,isPass,null)}};
+    $("#mNone").onclick=()=>{stopTimer();sfx("no");miss(game._origin??team)};
     $("#mMc").querySelectorAll("button[data-j]").forEach(b=>b.onclick=()=>{
       stopTimer(); const j=+b.dataset.j;
       if(j===c.ci){b.classList.add("yes");sfx("ok");$("#mMc").querySelectorAll("button").forEach(x=>{x.disabled=true;if(x!==b)x.classList.add("dim")});setTimeout(()=>pickRod(team),900)}
       else{b.classList.add("no");sfx("no");$("#mMc").querySelectorAll("button").forEach(x=>x.disabled=true);setTimeout(()=>wrong(team,isPass,j),900)}
     });
   } else {
-    $("#mShow").onclick=()=>{$("#mAns").hidden=false;$("#mShow").remove();stopTimer()};
     $("#mOk").onclick=()=>{stopTimer();sfx("ok");pickRod(team)};
     $("#mNo").onclick=()=>{stopTimer();sfx("no");wrong(team,isPass)};
   }
 }
 function nextTurn(from){return (from+1)%game.teams.length}
 function pickRod(team){
-  const same=game.cfg.rod==="same";
-  openModal(`${whoTag(team)}<div class="q" style="font-size:clamp(28px,3.6vw,46px);margin:16px 0 4px">정답! 🎉 낚싯대를 골라요</div>
+  const same=game.cfg.rod==="same", c=game.qs[game.qi], ansText=isMc(c)?`${c.ci+1}번 ${c.a}`:(c.a||"");
+  openModal(`${whoTag(team)}${ansText?`<div class="okline">⭕ 정답: <b>${esc(ansText)}</b></div>`:""}<div class="q" style="font-size:clamp(28px,3.6vw,46px);margin:12px 0 4px">낚싯대를 골라요 🎣</div>
     <p class="rd" style="font-size:18px;margin:0">${same?"세 낚싯대 중 어디에 큰 물고기가 숨어 있을까요?":"안전하게 갈까요, 전설을 노려 볼까요?"}</p>
     <div class="rods">${ROD_IDS.map(id=>rodCard(id,game.cfg,true)).join("")}</div>`);
   $("#modal").querySelectorAll("[data-rod]").forEach(b=>b.onclick=()=>cast(team,b.dataset.rod));
@@ -1026,7 +1055,7 @@ function cast(team,rodId){
   t.score+=pts; t.catch.push({e:f.e,n:f.n,r:f.r,gold:f.gold,pts});
   game.last={...f,pts,team:t.name};
   game.log.push(`${game.qi+1}번 · ${t.name} ${rodId}낚싯대 → ${f.r==="lost"?"아차! "+f.n+" 놓침":f.n+"("+r.name+")"} +${pts}점`);
-  game.qi++; game.turn=nextTurn(game._origin??team); delete game._origin; saveGame();
+  game.qi++; game.turn=nextTurn(game._origin??team); clearPass(); saveGame();
   const rod=RODS[rodId], same=game.cfg.rod==="same";
   openModal(`${whoTag(team)}<div class="casting" id="mCast"><span class="rodimg">${same?"🎣":rod.emoji}</span><span class="line"></span><span class="float">🔴</span><div class="msg" id="mMsg">${rodId} 낚싯대 휙~!</div></div>`);
   sfx("cast"); setTimeout(()=>sfx("splash"),350);
@@ -1064,17 +1093,35 @@ function reveal(team,f,pts){
   $("#mDone").onclick=()=>{closeModal();renderGame();renderScores([team])};
 }
 function wrong(team,isPass,elim=null){
-  if(game.cfg.wrong==="pass"&&!isPass&&game.teams.length>1){
-    game._origin=team; const nt=nextTurn(team);
-    openModal(`${whoTag(team)}<div class="q" style="font-size:34px">아쉬워요! 😢</div><p class="rd" style="font-size:20px">${esc(game.teams[nt].emoji+" "+game.teams[nt].name)}에게 같은 문제로 한 번 기회를 줄까요?</p>
-      <div class="acts"><button class="sun" id="mPass">기회 주기</button><button id="mSkip">그냥 넘어가기</button></div>`);
-    $("#mPass").onclick=()=>openQ(nt,true,elim);
-    $("#mSkip").onclick=()=>miss(team);
-  } else miss(game._origin??team);
+  const c=game.qs[game.qi];
+  if(game.cfg.wrong!=="pass"||game.teams.length<2){miss(game._origin??team);return}
+  if(!isPass){game._origin=team;game._tried=[team];game._elim=[]} else game._tried.push(team);
+  if(elim!=null&&!game._elim.includes(elim)) game._elim.push(elim);
+  const left=game.teams.map((t,j)=>j).filter(j=>!game._tried.includes(j));
+  const mcLeft=isMc(c)?c.ch.filter((t,j)=>t&&!game._elim.includes(j)).length:2;
+  if(!left.length||mcLeft<2){miss(game._origin);return}
+  const T=game.teams;
+  openModal(`${whoTag(team)}<div class="q" style="font-size:34px;margin:16px 0 6px">아쉬워요! 😢</div>
+    <p class="rd" style="font-size:22px;margin:0 0 14px">어떤 팀에게 기회를 줄까요?</p>
+    <div class="choose" id="mPick">${left.map(j=>`<button data-j="${j}" style="background:${T[j].color}">${esc(T[j].emoji+" "+T[j].name)}</button>`).join("")}</div>
+    <div class="acts"><button class="sun" id="mRand">🎲 랜덤으로 뽑기</button><button id="mSkip">기회 없이 정답 공개</button></div>
+    <p class="hint" style="margin-top:12px">${game._tried.length>1?`이미 도전한 팀: ${game._tried.map(j=>esc(T[j].name)).join(", ")}`:"팀 이름을 누르면 그 팀이 바로 도전해요"}</p>`);
+  const go=j=>openQ(j,true,game._elim.slice());
+  $("#mPick").querySelectorAll("[data-j]").forEach(b=>b.onclick=()=>go(+b.dataset.j));
+  $("#mSkip").onclick=()=>miss(game._origin);
+  $("#mRand").onclick=()=>{
+    const btns=[...$("#mPick").querySelectorAll("[data-j]")]; btns.forEach(b=>b.disabled=true); $("#mRand").disabled=true; $("#mSkip").disabled=true;
+    const pick=Math.floor(Math.random()*btns.length), spins=btns.length*3+pick; let k=0;
+    const step=()=>{btns.forEach((b,n)=>{const on=n===k%btns.length;b.style.outline=on?"6px solid #FFE27A":"";b.style.transform=on?"scale(1.08)":"";b.style.opacity=1});sfx("tick");
+      if(k<spins){k++;setTimeout(step,70+k*9)}else{sfx("ok");setTimeout(()=>go(+btns[pick].dataset.j),800)}};
+    step();
+  };
 }
 function miss(team){
+  clearPass();
   pushHist();
   const c=game.qs[game.qi]; sfx("miss");
+  game.missed=(game.missed||[]).concat(game.qi);
   game.log.push(`${game.qi+1}번 · 물고기가 도망갔어요`);
   game.qi++; game.turn=nextTurn(team); delete game._origin; saveGame();
   openModal(`<div class="catch"><div class="card" style="background:#D9EEF7"><span>💨</span></div><div class="fn" style="margin-top:10px">물고기가 도망갔어요!</div></div>
@@ -1082,8 +1129,32 @@ function miss(team){
     <div class="acts"><button class="primary" id="mDone">${game.qi>=game.qs.length?"결과 보기":"다음 문제로"}</button></div>`);
   $("#mDone").onclick=()=>{closeModal();renderGame()};
 }
-function showResult(){
-  sfx("end");
+/* ---------- 틀린 문제 복습 ---------- */
+function missedQs(){return game?(game.missed||[]).map(i=>({c:game.qs[i],no:i+1})):[]}
+function openReview(k){
+  const list=missedQs(); if(!list.length){toast("틀린 문제가 없어요. 모두 맞혔어요!");return}
+  k=Math.max(0,Math.min(k,list.length-1)); const {c,no}=list[k], mc=isMc(c);
+  openModal(`<button class="close small" id="mClose">닫기</button>
+    <div class="who" style="background:var(--wood)">📝 틀린 문제 복습 ${k+1} / ${list.length}</div>
+    <div class="hint" style="margin-top:8px">${no}번째 문제${mc?" · 객관식":""}</div>
+    ${okImg(c.img)?`<img class="qimg" src="${esc(c.img)}" alt="${no}번 문제 그림">`:""}
+    ${c.q?`<div class="q">${esc(c.q)}</div>`:`<div style="height:18px"></div>`}
+    ${mc?`<div class="mcs" id="rvMc">${c.ch.map((t,j)=>t?`<button disabled style="background:${MC_COLORS[j]};opacity:1;cursor:default" data-j="${j}"><span class="n">${j+1}</span><span>${esc(t)}</span></button>`:"").join("")}</div>`:""}
+    <div class="a" id="rvAns" hidden>정답: ${esc(mc?(c.ci+1)+"번 "+c.a:(c.a||"-"))}</div>
+    <div class="acts"><button ${k?"":"disabled"} id="rvPrev">← 이전</button><button class="primary" id="rvShow">정답 보기</button><button ${k<list.length-1?"":"disabled"} id="rvNext">다음 →</button></div>
+    <div class="acts" style="margin-top:12px"><button class="small" id="rvSave">📥 틀린 문제를 내 세트로 저장</button><button class="small" id="rvResult">결과로 돌아가기</button></div>`);
+  $("#mClose").onclick=closeModal;
+  $("#rvShow").onclick=()=>{$("#rvAns").hidden=false;$("#rvShow").disabled=true;sfx("ok");
+    if(mc)$("#rvMc").querySelectorAll("button").forEach(b=>{if(+b.dataset.j===c.ci)b.classList.add("yes");else b.classList.add("dim")})};
+  $("#rvPrev").onclick=()=>openReview(k-1);
+  $("#rvNext").onclick=()=>openReview(k+1);
+  $("#rvResult").onclick=()=>showResult(true);
+  $("#rvSave").onclick=()=>{const items=list.map(({c:x})=>Object.assign({q:x.q,a:x.a},x.img?{img:x.img}:{},isMc(x)?{ch:x.ch.slice(),ci:x.ci}:{}));
+    addSet(`${game.title} · 틀린 문제`,items);persistSets();toast(`'${game.title} · 틀린 문제' 세트로 저장했어요 (${items.length}문제)`)};
+}
+$("#gReview").onclick=()=>openReview(0);
+function showResult(silent){
+  if(!silent)sfx("end");
   const sorted=game.teams.map((t,i)=>({...t,i})).sort((a,b)=>b.score-a.score);
   let rk=0,prev=null; const medal=["🥇","🥈","🥉"];
   const rows=sorted.map((t,n)=>{if(t.score!==prev){rk=n;prev=t.score}return `<div class="pl" style="background:${t.color}"><span class="r">${medal[rk]||(rk+1)+"등"}</span>${esc(t.emoji+" "+t.name)}<span style="font-size:18px;margin-left:10px">${t.catch.filter(c=>!isFail(c.r)).length}마리</span><span class="s">${t.score}점</span></div>`}).join("");
@@ -1093,12 +1164,13 @@ function showResult(){
     ${best?`<div class="best">🏆 오늘의 월척: ${esc(best.team)} · ${fishSpan(best)} ${esc(best.n)} (${RAR[best.r].name}, ${best.pts}점)</div>`:""}
     ${junk?`<p class="hint" style="margin:8px 0 0">바다에서 쓰레기도 ${junk}개 건졌어요. 바다가 조금 깨끗해졌어요! 🌊</p>`:""}
     <div class="podium">${rows}</div>
-    <div class="acts"><button id="mBoard">바다 다시 보기</button><button class="primary" id="mAgain">같은 세트로 한 판 더</button></div>`);
-  $("#mBoard").onclick=closeModal;
+    <div class="acts">${missedQs().length?`<button class="sun" id="mReview">📝 틀린 문제 복습 (${missedQs().length})</button>`:""}<button id="mBoard">바다 다시 보기</button><button class="primary" id="mAgain">같은 세트로 한 판 더</button></div>`);
+  $("#mBoard").onclick=()=>{closeModal();renderGame()};
+  if($("#mReview"))$("#mReview").onclick=()=>openReview(0);
   $("#mAgain").onclick=()=>{closeModal();startGame()};
 }
 $("#castBtn").onclick=()=>openQ();
-$("#gUndo").onclick=()=>{if(!game.hist.length)return;const s=JSON.parse(game.hist.pop());Object.assign(game,s);delete game._origin;saveGame();renderGame();toast("한 단계 되돌렸어요")};
+$("#gUndo").onclick=()=>{if(!game.hist.length)return;const s=JSON.parse(game.hist.pop());Object.assign(game,s);clearPass();saveGame();renderGame();toast("한 단계 되돌렸어요")};
 $("#gEnd").onclick=async()=>{if(await ask("지금 점수로 낚시를 끝낼까요?")){game.done=true;saveGame();renderGame();showResult()}};
 $("#gExit").onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();show("setup")};
 $("#gFull").onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{})};
