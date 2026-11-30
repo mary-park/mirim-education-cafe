@@ -358,6 +358,45 @@ table.fishes .em{font-size:22px;letter-spacing:2px}
 .ansline{font-size:18px;color:var(--chalk);background:#E8F3EE;border-radius:12px;padding:8px 14px;display:inline-block;margin-bottom:14px}
 .best{margin:6px auto 0;max-width:520px;background:#FFF3D6;border:2px solid #F0D48E;border-radius:16px;padding:12px 16px;font-family:"Jua";font-size:22px}
 @media (prefers-reduced-motion:reduce){.swim,.cloud,.boat,.casting .float,.casting.bite,.catch .card.legend,.sea .wave{animation:none}}
+/* ===== 낚시터 화면 (문제 세트·게임 준비) ===== */
+body:not(.playing){background:linear-gradient(180deg,#CFEAF5 0,#E8F5FA 300px,#F2F8F6 700px) fixed}
+body:not(.playing)::after{content:"";position:fixed;left:0;right:0;bottom:0;height:54px;pointer-events:none;z-index:0;opacity:.55;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='54'%3E%3Cpath d='M0 20 Q30 6 60 20 T120 20 V54 H0Z' fill='%237CC3DE'/%3E%3Cpath d='M0 34 Q30 22 60 34 T120 34 V54 H0Z' fill='%234FB0D6'/%3E%3C/svg%3E") repeat-x bottom}
+body:not(.playing) main{position:relative;z-index:1;padding-bottom:80px}
+body:not(.playing) .top{border-bottom:4px solid #7CC3DE;background:#FFFDF8}
+.brand .logo{background:linear-gradient(135deg,#2E8DBD,#17608F);box-shadow:0 3px 0 #0E4A6E}
+body:not(.playing) .card{border-color:#D8E7EC;box-shadow:0 5px 0 #B9D6E2}
+body:not(.playing) #view-edit aside.card{background:#FFFDF8;border-top:10px solid #B98552;box-shadow:0 5px 0 #B9D6E2,inset 0 4px 0 #D4A06A}
+.pond-hero{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr);align-items:center;gap:10px;margin-bottom:20px;
+  background:#FFFDF8;border:1px solid #D8E7EC;border-radius:22px;overflow:hidden;box-shadow:0 5px 0 #B9D6E2}
+.ph-text{padding:22px 10px 22px 28px}
+.ph-bubble{position:relative;display:inline-block;background:#E8F5FA;border:2px solid #7CC3DE;color:#17608F;border-radius:16px;padding:6px 14px;font-size:15px;font-weight:700}
+.ph-bubble::after{content:"";position:absolute;right:-12px;top:50%;margin-top:-6px;border:6px solid transparent;border-left-color:#7CC3DE}
+.pond-hero h1{font-size:clamp(28px,3.2vw,40px);line-height:1.15;margin:12px 0 14px;color:#17384A}
+.ph-steps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.ph-steps li{display:flex;align-items:center;gap:7px;background:#F4EBDD;border-radius:999px;padding:5px 12px 5px 5px;font-size:14px;font-weight:700;color:#5C4A3C}
+.ph-steps b{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#2E8DBD;color:#fff;font-family:"Jua";font-weight:400;font-size:15px}
+.ph-scene{display:block;width:100%;height:auto;align-self:stretch}
+.ph-bob{animation:phbob 2.2s ease-in-out infinite}
+@keyframes phbob{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+.ph-tail{transform-box:fill-box;transform-origin:50% 100%;animation:phtail 1.6s ease-in-out infinite}
+.ph-tail.t2{animation-delay:-.8s}
+@keyframes phtail{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+.ph-cloud{animation:phcloud 9s ease-in-out infinite alternate}.ph-cloud.c2{animation-duration:12s}
+@keyframes phcloud{to{transform:translateX(24px)}}
+.ph-jump{opacity:0;animation:phjump 6s ease-in-out infinite 1s}
+@keyframes phjump{0%,62%{opacity:0;transform:translate(420px,215px) rotate(-40deg)}66%{opacity:1}72%{transform:translate(452px,178px) rotate(0)}80%{opacity:1;transform:translate(484px,212px) rotate(45deg)}82%,100%{opacity:0;transform:translate(488px,222px) rotate(50deg)}}
+.side-h .ic{width:24px;height:24px;vertical-align:-5px;margin-right:2px}
+.setitem.on{border-color:#2E8DBD;background:#EAF6FB;box-shadow:inset 4px 0 0 #2E8DBD}
+.chips button.on{background:#2E8DBD;border-color:#17608F}
+.paste{background:#EAF4F7}
+.it-no{color:#2E8DBD}
+@media (max-width:760px){
+  .pond-hero{grid-template-columns:1fr}
+  .ph-text{padding:18px 18px 4px}
+  .ph-bubble::after{display:none}
+}
+@media (prefers-reduced-motion:reduce){.ph-bob,.ph-tail,.ph-cloud,.ph-jump{animation:none}.ph-jump{opacity:0}}
 </style>
 </head>
 <body>
@@ -387,16 +426,102 @@ table.fishes .em{font-size:22px;letter-spacing:2px}
 
   <!-- EDIT -->
   <section id="view-edit">
+    <div class="pond-hero">
+      <div class="ph-text">
+        <div class="ph-bubble">오늘은 어떤 문제를 낚아 볼까?</div>
+        <h1>문제 미끼를 고르고<br>낚시를 떠나요!</h1>
+        <ol class="ph-steps">
+          <li><b>1</b>문제 세트 고르기</li>
+          <li><b>2</b>팀·낚싯대 준비</li>
+          <li><b>3</b>바다로 출발</li>
+        </ol>
+      </div>
+      <svg class="ph-scene" viewBox="0 0 640 260" role="img" aria-label="선착장에 앉아 낚시하는 아이와 물고기가 든 양동이">
+        <defs>
+          <linearGradient id="phSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9FD8EE"/><stop offset="1" stop-color="#E3F5FB"/></linearGradient>
+          <linearGradient id="phWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4FB0D6"/><stop offset="1" stop-color="#1D6F9E"/></linearGradient>
+          <linearGradient id="phPail" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8E9DA9"/><stop offset=".45" stop-color="#D3DCE2"/><stop offset="1" stop-color="#7D8C98"/></linearGradient>
+        </defs>
+        <rect width="640" height="140" fill="url(#phSky)"/>
+        <circle cx="560" cy="48" r="26" fill="#FFE07A"/><circle cx="560" cy="48" r="38" fill="#FFE07A" opacity=".25"/>
+        <g class="ph-cloud" fill="#fff"><ellipse cx="120" cy="40" rx="34" ry="12"/><ellipse cx="145" cy="32" rx="22" ry="14"/><ellipse cx="100" cy="34" rx="16" ry="10"/></g>
+        <g class="ph-cloud c2" fill="#fff" opacity=".85"><ellipse cx="420" cy="62" rx="26" ry="9"/><ellipse cx="438" cy="55" rx="16" ry="11"/></g>
+        <path d="M0 140 Q70 96 150 128 Q220 92 300 126 Q380 100 450 124 Q540 88 640 120 V140 H0Z" fill="#8CCB8A"/>
+        <path d="M0 140 Q90 118 180 136 Q300 116 400 134 Q520 114 640 132 V140 H0Z" fill="#6DB476"/>
+        <rect y="138" width="640" height="122" fill="url(#phWater)"/>
+        <g stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".45" fill="none">
+          <path d="M380 170 q10 -5 20 0 q10 5 20 0"/><path d="M470 232 q10 -5 20 0 q10 5 20 0"/><path d="M360 222 q8 -4 16 0"/><path d="M600 182 q8 -4 16 0"/><path d="M30 238 q10 -5 20 0 q10 5 20 0"/>
+        </g>
+        <!-- jumping fish -->
+        <g class="ph-jump"><path d="M0 0 q14 -10 28 0 q-14 10 -28 0z M28 0 l10 -7 v14z" fill="#F2B33D"/><circle cx="7" cy="-1.5" r="1.6" fill="#3A2A1E"/></g>
+        <!-- reeds -->
+        <g stroke="#3F8A4E" stroke-width="3" stroke-linecap="round" fill="none"><path d="M612 260 q-4 -50 4 -86"/><path d="M622 260 q2 -40 -8 -70"/><path d="M632 260 q-2 -44 6 -78"/></g>
+        <g fill="#8A5A3A"><rect x="610" y="168" width="7" height="20" rx="3.5"/><rect x="630" y="176" width="7" height="20" rx="3.5"/></g>
+        <!-- dock -->
+        <g>
+          <rect x="40" y="168" width="10" height="70" fill="#6B4429"/><rect x="180" y="168" width="10" height="70" fill="#6B4429"/><rect x="318" y="168" width="10" height="70" fill="#6B4429"/>
+          <rect x="0" y="148" width="340" height="22" rx="3" fill="#B98552"/>
+          <rect x="0" y="148" width="340" height="6" fill="#D4A06A"/>
+          <g stroke="#8B5E3C" stroke-width="1.5"><line x1="68" y1="148" x2="68" y2="170"/><line x1="136" y1="148" x2="136" y2="170"/><line x1="204" y1="148" x2="204" y2="170"/><line x1="272" y1="148" x2="272" y2="170"/></g>
+          <ellipse cx="170" cy="178" rx="160" ry="5" fill="#0E4A6E" opacity=".25"/>
+        </g>
+        <!-- tackle box -->
+        <g transform="translate(62 124)">
+          <path d="M10 0 h28 v6 h-6 v-2 h-16 v2 h-6z" fill="#2C6B42"/>
+          <rect x="0" y="6" width="48" height="18" rx="3" fill="#3B9A5A"/><rect x="0" y="6" width="48" height="6" rx="3" fill="#57B475"/>
+          <rect x="21" y="13" width="6" height="5" rx="1" fill="#F2B33D"/>
+        </g>
+        <!-- bucket with fish -->
+        <g transform="translate(150 96)">
+          <path d="M8 16 Q30 -20 52 16" fill="none" stroke="#6F7E8A" stroke-width="3"/>
+          <g class="ph-tail"><path d="M18 14 l-8 -20 l12 6 l2 -10 l6 22z" fill="#F08A4B"/></g>
+          <g class="ph-tail t2"><path d="M34 14 l2 -22 l7 9 l8 -7 l-6 22z" fill="#2F6FB5"/></g>
+          <path d="M4 16 h52 l-6 38 h-40z" fill="url(#phPail)"/>
+          <path d="M6 28 h48 M8 42 h44" stroke="#7D8C98" stroke-width="2"/>
+          <ellipse cx="30" cy="16" rx="26" ry="6" fill="#C9D3DA"/><ellipse cx="30" cy="16.5" rx="22" ry="4" fill="#3E86B0"/>
+          <circle cx="62" cy="26" r="2.2" fill="#7CC3DE"/><circle cx="66" cy="36" r="1.6" fill="#7CC3DE"/>
+        </g>
+        <!-- rod & line -->
+        <path class="ph-line" d="M548 28 Q560 120 566 196" fill="none" stroke="#3A2A1E" stroke-width="1.3"/>
+        <line x1="326" y1="138" x2="548" y2="28" stroke="#7A4A2A" stroke-width="5" stroke-linecap="round"/>
+        <line x1="420" y1="91" x2="548" y2="28" stroke="#A06A3E" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="338" cy="132" r="7" fill="#5C6B77"/><circle cx="338" cy="132" r="3" fill="#C9D3DA"/>
+        <!-- bobber -->
+        <g class="ph-bob"><ellipse cx="566" cy="208" rx="14" ry="4" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/>
+          <path d="M558 200 a8 8 0 0 1 16 0z" fill="#E4572E"/><path d="M558 200 a8 8 0 0 0 16 0z" fill="#fff"/><rect x="565" y="186" width="2" height="7" fill="#3A2A1E"/></g>
+        <!-- angler kid -->
+        <g class="ph-kid">
+          <path d="M288 150 q-2 18 4 34" stroke="#2F4F7A" stroke-width="11" stroke-linecap="round" fill="none"/>
+          <path d="M306 150 q6 18 14 30" stroke="#2F4F7A" stroke-width="11" stroke-linecap="round" fill="none"/>
+          <ellipse cx="292" cy="190" rx="9" ry="5" fill="#E4572E"/><ellipse cx="322" cy="185" rx="9" ry="5" fill="#E4572E"/>
+          <path d="M276 152 q-2 -30 10 -44 h24 q12 14 10 44z" fill="#F2B33D"/>
+          <path d="M286 108 h24 l-4 10 h-16z" fill="#E7A22A"/>
+          <path d="M310 118 q18 6 26 14" stroke="#F2B33D" stroke-width="10" stroke-linecap="round" fill="none"/>
+          <circle cx="336" cy="134" r="6" fill="#FFD3AE"/>
+          <path d="M282 120 q-8 14 6 22" stroke="#F2B33D" stroke-width="9" stroke-linecap="round" fill="none"/>
+          <circle cx="298" cy="86" r="22" fill="#FFD9B8"/>
+          <path d="M277 86 q0 -16 10 -20 q-6 12 2 18z" fill="#5A3A26"/>
+          <path d="M320 84 q2 10 -2 16 q-2 -8 -6 -10z" fill="#5A3A26"/>
+          <path d="M274 72 q24 -10 48 0 l4 6 h-56z" fill="#2E8DBD"/>
+          <path d="M280 72 q4 -20 18 -20 q14 0 18 20z" fill="#4FB0D6"/>
+          <rect x="281" y="66" width="34" height="5" rx="2" fill="#F2B33D"/>
+          <circle cx="291" cy="89" r="2.6" fill="#3A2A1E"/><circle cx="307" cy="89" r="2.6" fill="#3A2A1E"/>
+          <circle cx="292" cy="88" r=".9" fill="#fff"/><circle cx="308" cy="88" r=".9" fill="#fff"/>
+          <ellipse cx="285" cy="96" rx="4" ry="2.4" fill="#F7A6A0" opacity=".8"/><ellipse cx="313" cy="96" rx="4" ry="2.4" fill="#F7A6A0" opacity=".8"/>
+          <path d="M294 98 q5 5 10 0" stroke="#3A2A1E" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </g>
+      </svg>
+    </div>
     <div class="grid2">
       <aside class="card">
         <div class="side-sec">
-          <div class="row"><h3 class="side-h" style="margin:0">📚 만들어진 문제 세트</h3><span class="spacer"></span><button class="small sun" id="openDrawer">서랍 열기</button></div>
+          <div class="row"><h3 class="side-h" style="margin:0"><svg class="ic" viewBox="0 0 48 30" aria-hidden="true"><path d="M10 0 h28 v6 h-6 v-2 h-16 v2 h-6z" fill="#2C6B42"/><rect y="6" width="48" height="22" rx="4" fill="#3B9A5A"/><rect y="6" width="48" height="7" rx="4" fill="#57B475"/><rect x="21" y="14" width="6" height="6" rx="1" fill="#F2B33D"/></svg>미끼 상자 <small class="hint">만들어진 세트</small></h3><span class="spacer"></span><button class="small sun" id="openDrawer">서랍 열기</button></div>
           <div style="height:8px"></div>
           <div class="chips" id="smpFilter"></div>
           <div class="setlist short" id="smpList"></div>
         </div>
         <div class="side-sec">
-          <div class="row"><h3 class="side-h" style="margin:0">✏️ 내 문제 세트</h3><span class="spacer"></span><button class="small primary" id="newSet">+ 새 세트</button></div>
+          <div class="row"><h3 class="side-h" style="margin:0"><svg class="ic" viewBox="0 0 60 58" aria-hidden="true"><path d="M8 18 Q30 -16 52 18" fill="none" stroke="#6F7E8A" stroke-width="4"/><path d="M18 16 l-8 -20 l12 6 l2 -10 l6 22z" fill="#F08A4B"/><path d="M4 18 h52 l-6 38 h-40z" fill="#AEBBC5"/><ellipse cx="30" cy="18" rx="26" ry="6" fill="#C9D3DA"/><ellipse cx="30" cy="18.5" rx="22" ry="4" fill="#3E86B0"/></svg>내 양동이 <small class="hint">내 문제 세트</small></h3><span class="spacer"></span><button class="small primary" id="newSet">+ 새 세트</button></div>
           <div class="row" style="margin-top:8px"><button class="small" id="openFile" style="flex:1">📂 엑셀 파일 열기</button><button class="small" id="getTemplate">양식 받기</button></div>
           <input type="file" id="xlsFile" accept=".xlsx,.xls,.csv,.tsv,.txt" hidden>
           <div class="setlist short" id="setList"></div>
@@ -945,7 +1070,7 @@ function renderSetup(){
   $("#rodGuide").innerHTML=ROD_IDS.map(id=>rodCard(id,cfg,false)).join("");
   $("#rodInfo").textContent=cfg.rod==="same"?"세 낚싯대는 확률이 같아요. 고르는 재미만 있는 완전 운 게임이에요."
     :`한 번 낚을 때 평균 점수: A ${rodEV(RODS.A.p,cfg)}점 · B ${rodEV(RODS.B.p,cfg)}점 · C ${rodEV(RODS.C.p,cfg)}점. 위험할수록 평균이 조금 높아요. 뒤지고 있는 팀은 C로 역전을 노려 보세요!`;
-  $("#fishGuide").innerHTML=RKEYS.map(k=>{const r=RAR[k];return `<tr><td><span class="dot" style="background:${r.color};display:inline-block"></span> <b>${r.name}</b></td><td class="st">${r.stars?"★".repeat(r.stars):"—"}</td><td class="em">${k==="lost"?"💨 큰 물고기가 도망":FISH[k].map(f=>`<span class="${f[3]?"g":""}">${f[0]}</span>`).join("")}</td><td style="text-align:right"><b>${isFail(k)?(cfg.junk5?"+5":"0"):"+"+r.pts}점</b></td></tr>`}).join("");
+  $("#fishGuide").innerHTML=RKEYS.map(k=>{const r=RAR[k];return `<tr><td><span class="dot" style="background:${r.color};display:inline-block"></span> <b>${r.name}</b></td><td class="st">${r.stars?"★".repeat(r.stars):"—"}</td><td class="em">${k==="lost"?`💨 <small style="font-size:14px;letter-spacing:0">큰 물고기가 도망</small>`:FISH[k].map(f=>`<span class="${f[3]?"g":""}">${f[0]}</span>`).join("")}</td><td style="text-align:right"><b>${isFail(k)?(cfg.junk5?"+5":"0"):"+"+r.pts}점</b></td></tr>`}).join("");
   $("#setupInfo").textContent=n?`'${cur().title}' · ${n}문제 · ${cfg.teams}팀 · 팀마다 약 ${Math.floor(n/cfg.teams)}번씩 낚아요${n<cfg.teams*2?" — 문제가 적어요. 팀당 2문제 이상이면 더 재밌어요":""}`:"문제 세트에 문제가 없어요. ① 문제 세트에서 넣어 주세요";
   $("#startGame").disabled=!n;
 }
