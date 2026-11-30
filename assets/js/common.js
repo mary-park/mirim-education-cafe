@@ -149,7 +149,8 @@ function boxHtml(app, index) {
       ${app.cover ? `<img class="box-art" src="${escapeHtml(app.cover)}" alt="" loading="lazy">` : ""}
       <span class="box-tag">${tag}</span>
       <span class="box-name"${boxNameStyle(app.boxName || app.name)}>${escapeLines(app.boxName || app.name)}</span>
-      ${status === "sealed" ? '<span class="box-sticker">COMING SOON</span>' : `<span class="box-teaser">${escapeLines(app.boxLine || app.teaser)}</span>`}
+      ${status === "sealed" ? '<span class="box-sticker">COMING SOON</span>' : `<span class="box-teaser">${escapeLines(app.boxLine || app.teaser)}</span>
+         <span class="box-more" aria-hidden="true">${escapeHtml((app.boxLine || app.teaser || "").replace(/\n/g, " "))}</span>`}
     </a>`;
 }
 
