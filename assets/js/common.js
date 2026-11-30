@@ -128,6 +128,15 @@ function escapeLines(text) {
   return escapeHtml(text).replace(/\n/g, "<br>");
 }
 
+// 박스 이름이 길면 글자를 줄여 한 줄 안에 들어가게 함 (예: "선물입니다!"의 "!"가 혼자 떨어지지 않게)
+function boxNameStyle(name) {
+  const longest = Math.max(...String(name).split("\n").map((line) =>
+    [...line].reduce((n, ch) => n + (/[ -~]/.test(ch) ? 0.45 : 1), 0)));
+  if (longest <= 4) return "";
+  const size = longest <= 5 ? 20 : longest <= 6 ? 19 : 16;
+  return ` style="font-size:${size}px"`;
+}
+
 // 선반 위 보드게임 박스 한 개
 function boxHtml(app, index) {
   const heights = [164, 150, 172, 156, 144];
@@ -139,7 +148,7 @@ function boxHtml(app, index) {
        style="--box-color:${escapeHtml(app.color || "#B5432A")}; --box-accent:${escapeHtml(app.accent || "#F2B33D")}; --box-h:${h}px">
       ${app.cover ? `<img class="box-art" src="${escapeHtml(app.cover)}" alt="" loading="lazy">` : ""}
       <span class="box-tag">${tag}</span>
-      <span class="box-name">${escapeLines(app.boxName || app.name)}</span>
+      <span class="box-name"${boxNameStyle(app.boxName || app.name)}>${escapeLines(app.boxName || app.name)}</span>
       ${status === "sealed" ? '<span class="box-sticker">COMING SOON</span>' : `<span class="box-teaser">${escapeLines(app.boxLine || app.teaser)}</span>`}
     </a>`;
 }
