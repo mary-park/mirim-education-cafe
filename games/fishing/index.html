@@ -420,6 +420,23 @@ body:not(.playing) #view-edit aside.card{background:#FFFDF8;border-top:10px soli
 .castbox{top:64%}
 @media (max-width:600px){.boat{top:5%}.castbox{top:66%}}
 @media (prefers-reduced-motion:reduce){.kb-bob,.kb-rod{animation:none}}
+/* 휴대폰: 긴 창은 스크롤, 낚싯대 카드는 가로형으로 */
+.overlay{overflow-y:auto;-webkit-overflow-scrolling:touch;place-items:safe center;overscroll-behavior:contain}
+.modal{margin:auto}
+@media (max-width:600px){
+  .overlay{padding:12px;align-items:start}
+  .rods{gap:8px;margin:12px 0 4px}
+  .rod{display:grid;grid-template-columns:48px minmax(0,1fr);grid-template-areas:"ab rn" "ab rd" "pb pb";align-items:center;gap:2px 12px;padding:12px 14px;text-align:left;border-radius:16px;box-shadow:0 4px 0 var(--line)}
+  .rod:hover{transform:none}
+  .rod .ab{grid-area:ab;width:48px;height:48px;font-size:30px}
+  .rod .re,.rod .tr{display:none}
+  .rod .rn{grid-area:rn;font-size:20px}
+  .rod .rd{grid-area:rd;min-height:0;font-size:14px}
+  .rod .pbar,.rod .ptext{grid-column:1/-1}
+  .rod .pbar{margin-top:6px;height:10px}
+  .rod .ptext{font-size:12px}
+  .rodguide .rod .ab{width:40px;height:40px;font-size:24px}
+}
 </style>
 </head>
 <body>
