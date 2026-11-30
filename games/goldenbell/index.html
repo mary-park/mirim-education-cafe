@@ -198,9 +198,17 @@ body.playing .top{display:none}
 .team .adj button{padding:0 7px;font-size:13px;border-radius:7px;box-shadow:none;line-height:20px}
 .team .bump{animation:bump .6s}
 @keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.4)}100%{transform:scale(1)}}
-.legend{margin-top:14px;background:rgba(255,253,248,.92);border-radius:14px;padding:12px 14px;font-size:14px}
-.legend b{font-family:"Jua";font-weight:400;font-size:17px}
-.legend ul{margin:6px 0 0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:3px}
+.legend{margin-top:14px;background:rgba(255,253,248,.94);border-radius:14px;padding:14px 16px;font-size:18px}
+.legend .lh{display:flex;align-items:center;gap:8px}
+.legend b{font-family:"Jua";font-weight:400;font-size:22px;flex:1}
+.legend .lh button{font-size:14px;padding:5px 11px;border-radius:999px;box-shadow:none}
+.legend ul{margin:8px 0 0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+.legend li{display:flex;align-items:center;gap:8px}
+.legend li .le{font-size:22px;width:28px;text-align:center}
+.legend li .ln{flex:1}
+.legend li .lc{font-family:"Jua";font-size:20px}
+.legend li.gone{opacity:.4;text-decoration:line-through}
+.legend .secret{margin:10px 0 2px;text-align:center;font-size:18px;color:var(--muted)}
 .log{margin-top:10px;background:rgba(0,0,0,.25);color:#F3E6D0;border-radius:12px;padding:10px 12px;font-size:13px;max-height:160px;overflow:auto}
 
 /* modal */
@@ -238,6 +246,8 @@ body.playing .top{display:none}
 .shake{animation:shake .5s}
 @keyframes shake{0%,100%{transform:none}20%{transform:translate(-14px,6px)}40%{transform:translate(12px,-8px)}60%{transform:translate(-8px,4px)}80%{transform:translate(6px,-2px)}}
 @media (prefers-reduced-motion:reduce){.big.fuse,.shake,.spark,.mcs button.no{animation:none}}
+.ansline{display:table;margin:14px auto 0;padding:8px 18px;border-radius:999px;background:#E8F3EE;color:var(--chalk);font-size:clamp(18px,2vw,24px)}
+.ansline b{font-family:"Jua";font-weight:400}
 .reward .rn{font-family:"Jua";font-size:44px}
 .reward .rd{font-size:20px;color:var(--muted)}
 .reward .res{font-family:"Jua";font-size:28px;margin-top:6px;white-space:pre-line}
@@ -319,7 +329,7 @@ body.playing .top{display:none}
           </div>
         </div>
 
-        <p class="hint" style="margin:12px 0 0">객관식은 정답 칸에 <b>1~4 번호</b>나 정답 보기를 그대로 적어요.<br>그림은 <b>🖼 그림 넣기</b>로 올리거나, 문제 칸을 클릭한 뒤 <b>Ctrl+V</b>로 붙여 넣어도 돼요.</p>
+        <p class="hint" style="margin:12px 0 0">객관식은 정답 칸에 <b>1~4 번호</b>나 정답인 보기 글자를 그대로 적어요.<br>그림은 <b>🖼 그림 넣기</b>로 올리거나, 문제 칸을 클릭한 뒤 <b>Ctrl+V</b>로 붙여 넣어도 돼요.</p>
         <div class="items" id="itemRows"></div>
         <input type="file" id="imgFile" accept="image/*" hidden>
         <div class="row" style="margin-top:12px">
@@ -500,6 +510,7 @@ function show(view){
   document.body.classList.toggle("playing",view==="game");
   if(view==="setup") renderSetup();
   if(view==="edit") renderEdit();
+  if(view==="game") renderGame();
   window.scrollTo(0,0);
 }
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>show(b.dataset.view));
@@ -851,7 +862,11 @@ function renderGame(){
   b.querySelectorAll(".tile").forEach(t=>t.onclick=()=>openCard(+t.dataset.i));
   renderScores();
   const c=game.counts;
-  $("#legend").innerHTML=`<b>이번 판에 숨은 카드</b><ul>${ORDER.filter(k=>c[k]).map(k=>{const used=game.cards.filter(x=>x.r===k&&x.st!=="closed").length;return `<li>${REWARDS[k].emoji} ${REWARDS[k].name} — ${c[k]-used}/${c[k]}장 남음</li>`}).join("")}</ul>`;
+  const hideL=!!cfg.hideLegend;
+  $("#legend").innerHTML=`<div class="lh"><b>이번 판에 숨은 카드</b><button id="lgToggle">${hideL?"👀 보이기":"🙈 가리기"}</button></div>`+(hideL
+    ?`<p class="secret">🤫 어떤 카드가 남았는지는 비밀!</p>`
+    :`<ul>${ORDER.filter(k=>c[k]).map(k=>{const used=game.cards.filter(x=>x.r===k&&x.st!=="closed").length,left=c[k]-used;return `<li class="${left?"":"gone"}"><span class="le">${REWARDS[k].emoji}</span><span class="ln">${REWARDS[k].name}</span><span class="lc">${left}/${c[k]}장</span></li>`}).join("")}</ul>`);
+  $("#lgToggle").onclick=()=>{cfg.hideLegend=!cfg.hideLegend;saveCfg();renderGame()};
   $("#log").innerHTML=game.log.length?game.log.slice().reverse().map(l=>`<div>${esc(l)}</div>`).join(""):"카드를 골라 시작하세요!";
   if(!left&&!game.done){game.done=true;saveGame();setTimeout(showResult,900)}
 }
@@ -904,26 +919,20 @@ function openCard(i,team=game.turn,isPass=false,elim=null){
     ${okImg(c.img)?`<img class="qimg" src="${esc(c.img)}" alt="${i+1}번 문제 그림">`:""}
     ${c.q?`<div class="q">${esc(c.q)}</div>`:`<div style="height:18px"></div>`}
     ${mc?`<div class="mcs" id="mMc">${c.ch.map((t,j)=>t?`<button data-j="${j}" style="background:${MC_COLORS[j]}" ${elim===j?"disabled class='no'":""}><span class="n">${j+1}</span><span>${esc(t)}</span></button>`:"").join("")}</div>
-      <div class="acts"><button class="small" id="mShow">정답 보기</button></div>`
-    :`<div class="a" id="mAns" hidden>${esc(c.a||"(정답 없음)")}</div>
-      <div class="acts" id="mActs"><button class="primary" id="mShow">정답 보기</button></div>
-      <div class="acts" style="margin-top:12px"><button class="sun" id="mOk">⭕ 맞혔어요</button><button id="mNo">❌ 틀렸어요</button></div>`}`);
+      <div class="acts"><button id="mNone">⏭ 아무도 못 맞혔어요</button></div>`
+    :`<div class="acts" style="margin-top:12px"><button class="sun" id="mOk">⭕ 맞혔어요</button><button id="mNo">❌ 틀렸어요</button></div>`}`);
   sfx("flip");
   const sec=game.cfg.timer;
   if(sec){let left=sec;const el=$("#mTimer");const tick=()=>{el.textContent=left;el.classList.toggle("low",left<=5);if(left<=5&&left>0)sfx("tick");if(left<=0){stopTimer();el.textContent="⏰";sfx("no")}left--};tick();timerId=setInterval(tick,1000)}
   $("#mClose").onclick=closeModal;
   if(mc){
-    const reveal=()=>{$("#mMc").querySelectorAll("button").forEach(b=>{b.disabled=true;if(+b.dataset.j===c.ci)b.classList.add("yes");else if(!b.classList.contains("no"))b.classList.add("dim")})};
-    $("#mShow").onclick=()=>{stopTimer();reveal();$("#mShow").replaceWith(Object.assign(document.createElement("span"),{className:"hint",textContent:"정답을 공개했어요. 맞혔는지 골라 주세요"}));
-      const a=document.createElement("div");a.className="acts";a.style.marginTop="12px";a.innerHTML='<button class="sun" id="mOk">⭕ 맞혔어요</button><button id="mNo">❌ 틀렸어요</button>';$("#modal").appendChild(a);
-      $("#mOk").onclick=()=>correct(i,team);$("#mNo").onclick=()=>wrong(i,team,isPass,null)};
+    $("#mNone").onclick=()=>{stopTimer();sfx("no");miss(i,game._origin??team)};
     $("#mMc").querySelectorAll("button[data-j]").forEach(b=>b.onclick=()=>{
       stopTimer(); const j=+b.dataset.j;
       if(j===c.ci){b.classList.add("yes");sfx("ok");$("#mMc").querySelectorAll("button").forEach(x=>{x.disabled=true;if(x!==b)x.classList.add("dim")});setTimeout(()=>correct(i,team),900)}
       else{b.classList.add("no");sfx("no");$("#mMc").querySelectorAll("button").forEach(x=>x.disabled=true);setTimeout(()=>wrong(i,team,isPass,j),900)}
     });
   } else {
-    $("#mShow").onclick=()=>{$("#mAns").hidden=false;$("#mShow").remove();stopTimer()};
     $("#mOk").onclick=()=>{stopTimer();sfx("ok");correct(i,team)};
     $("#mNo").onclick=()=>{stopTimer();sfx("no");wrong(i,team,isPass)};
   }
@@ -949,7 +958,8 @@ function resolve(i,team,target){
   game.turn=nextTurn(game._origin??team); delete game._origin;
   saveGame();
   const isBomb=c.r==="bomb";
-  openModal(`${whoTag(team)}<div class="reward" id="mRw"><div class="big ${isBomb?"fuse":""}" id="mBig" style="background:${r.color}">${r.emoji}</div><div class="rn">${r.name}</div><div class="rd">${r.desc}</div><div class="res" ${isBomb?"style='visibility:hidden'":""}>${esc(out.text)}</div></div>
+  const ansText=isMc(c)?`${c.ci+1}번 ${c.a}`:(c.a||"");
+  openModal(`${whoTag(team)}${ansText?`<div class="ansline">⭕ 정답: <b>${esc(ansText)}</b></div>`:""}<div class="reward" id="mRw"><div class="big ${isBomb?"fuse":""}" id="mBig" style="background:${r.color}">${r.emoji}</div><div class="rn">${r.name}</div><div class="rd">${r.desc}</div><div class="res" ${isBomb?"style='visibility:hidden'":""}>${esc(out.text)}</div></div>
     <div class="acts"><button class="primary" id="mDone">판으로 돌아가기</button></div>`);
   if(isBomb){ sfx("fuse"); setTimeout(()=>explode(),750) }
   else { sfx("flip"); setTimeout(()=>sfx(c.r.startsWith("p")?"points":c.r),180) }
@@ -981,7 +991,7 @@ function miss(i,team){
   c.st="missed";c.by=null; sfx("miss");
   game.log.push(`${i+1}번 놓침 (뒤에는 ${r.emoji}${r.name}이 있었어요)`);
   game.turn=nextTurn(team); delete game._origin; saveGame();
-  openModal(`<div class="reward"><div class="big" style="background:${r.color};filter:grayscale(.6)">${r.emoji}</div><div class="rn">아깝다!</div><div class="rd">이 카드 뒤에는 <b>${r.name}</b>이 숨어 있었어요</div></div>
+  openModal(`<div class="reward"><div class="big" style="background:${r.color};filter:grayscale(.6)">${r.emoji}</div><div class="rn">아깝다!</div><div class="rd">이 카드 뒤에는 <b>${r.name}</b> 카드가 숨어 있었어요</div></div>
     <div class="a">${esc("정답: "+(isMc(c)?(c.ci+1)+"번 "+c.a:(c.a||"-")))}</div>
     <div class="acts"><button class="primary" id="mDone">판으로 돌아가기</button></div>`);
   $("#mDone").onclick=()=>{closeModal();renderGame()};
