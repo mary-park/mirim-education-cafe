@@ -145,7 +145,8 @@
         "SheetJS"
       ],
       "testUrl": "games/dice/",
-      "boxName": "주사위\n퀴즈 여행"
+      "boxName": "주사위\n퀴즈 여행",
+      "cover": "assets/img/apps/dice-cover.webp"
     },
     {
       "id": "baseball",
