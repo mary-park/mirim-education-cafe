@@ -374,8 +374,9 @@ body:not(.playing) #view-edit aside.card{background:#FFFDF8;border-top:10px soli
 .it-no{color:#2E8DBD}
 /* ===== 낚시터 장면 v2 ===== */
 .pond-hero{position:relative;display:block;margin-bottom:22px;border-radius:26px;overflow:hidden;border:4px solid #2B2420;box-shadow:0 8px 0 #2B2420;background:#3FB4EE}
-.ph-scene{display:block;width:100%;height:clamp(240px,30vw,380px)}
-.ph-text{position:absolute;right:3%;top:50%;transform:translateY(-58%);width:min(36%,420px);padding:0;text-align:left}
+.ph-scene{display:block;width:100%;height:auto;aspect-ratio:1200/514;max-height:480px}
+.ph-text{position:absolute;right:3%;top:8%;width:min(40%,470px);padding:0;text-align:left}
+.ph-glint{opacity:.6;animation:phglint 2.4s ease-in-out infinite alternate}@keyframes phglint{to{opacity:.15;transform:translateX(10px)}}
 .ph-bubble{display:inline-block;position:relative;background:#fff;border:3px solid #2B2420;border-radius:18px;padding:7px 16px;font-family:"Jua";font-size:clamp(16px,1.5vw,20px);color:#2B2420;box-shadow:0 4px 0 #2B2420;animation:phpop 2.6s ease-in-out infinite}
 .ph-bubble::after{content:"";position:absolute;left:26px;bottom:-14px;width:18px;height:14px;background:#fff;border:3px solid #2B2420;border-top:0;border-right:0;transform:skewX(-30deg);border-radius:0 0 0 6px}
 @keyframes phpop{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
@@ -402,7 +403,7 @@ body:not(.playing) #view-edit aside.card{background:#FFFDF8;border-top:10px soli
 @keyframes phwig{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
 @media (max-width:760px){
   .pond-hero{border-radius:20px}
-  .ph-scene{height:230px}
+  .ph-scene{aspect-ratio:680/474;max-height:none}
   .ph-text{position:static;transform:none;width:auto;padding:16px 18px 18px;background:#FFFDF8;border-top:4px solid #2B2420}
   .pond-hero h1{color:#2B2420;text-shadow:none;font-size:30px;margin:12px 0}
   .pond-hero h1 em{color:#FF8A3D}
@@ -415,7 +416,6 @@ body:not(.playing) #view-edit aside.card{background:#FFFDF8;border-top:10px soli
 .kidboat{display:block;width:clamp(170px,19vw,250px);height:auto;margin:-4px auto 0;filter:drop-shadow(0 6px 0 rgba(0,0,0,.12))}
 .kb-bob{animation:kbbob 1.4s ease-in-out infinite}
 @keyframes kbbob{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
-.kb-rod{transform-box:view-box;transform-origin:160px 150px;animation:kbrod 3.2s ease-in-out infinite}
 @keyframes kbrod{0%,70%,100%{transform:rotate(0)}78%{transform:rotate(-5deg)}86%{transform:rotate(1deg)}}
 .castbox{top:64%}
 @media (max-width:600px){.boat{top:5%}.castbox{top:66%}}
@@ -437,6 +437,18 @@ body:not(.playing) #view-edit aside.card{background:#FFFDF8;border-top:10px soli
   .rod .ptext{font-size:12px}
   .rodguide .rod .ab{width:40px;height:40px;font-size:24px}
 }
+/* 새 바다 배경·배 탄 캐릭터 (Higgsfield 그림) */
+.sea{background:#1C7DB4 url(img/sea-bg.webp) center top/cover no-repeat}
+.sea .sun,.sea .cloud,.sea .wave{display:none}
+.boat{top:auto;bottom:56%;animation:bob2 2.6s ease-in-out infinite}
+@keyframes bob2{0%,100%{transform:translate(-50%,0) rotate(-1.5deg)}50%{transform:translate(-50%,5px) rotate(1.5deg)}}
+.kidboat{position:relative;width:clamp(170px,19vw,260px);margin:2px auto 0;filter:drop-shadow(0 8px 6px rgba(0,30,60,.25))}
+.kidboat img{display:block;width:100%;height:auto}
+.kidboat svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+.kidboat .kb-bob{transform-box:fill-box}
+.swim{opacity:.7}
+.castbox{top:66%}
+@media (max-width:600px){.boat{bottom:52%}.kidboat{width:140px}.castbox{top:68%}}
 </style>
 </head>
 <body>
@@ -467,111 +479,40 @@ body:not(.playing) #view-edit aside.card{background:#FFFDF8;border-top:10px soli
   <!-- EDIT -->
   <section id="view-edit">
     <div class="pond-hero">
-      <svg class="ph-scene" viewBox="0 0 1200 360" preserveAspectRatio="xMinYMid slice" role="img" aria-label="선착장에서 아이가 낚싯대를 당겨 물고기를 낚아 양동이에 넣는 그림">
+      <svg class="ph-scene" viewBox="0 0 1200 514" preserveAspectRatio="xMidYMid slice" role="img" aria-label="선착장에서 아이가 낚싯대를 당겨 물고기를 낚아 양동이에 넣는 그림">
 <defs>
- <linearGradient id="phSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FB4EE"/><stop offset=".7" stop-color="#9EDCF7"/><stop offset="1" stop-color="#D6F1FC"/></linearGradient>
- <linearGradient id="phSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#36B7EE"/><stop offset="1" stop-color="#1872B8"/></linearGradient>
- <linearGradient id="phPail" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7FA0B8"/><stop offset=".45" stop-color="#D8E6EE"/><stop offset="1" stop-color="#6E8FA8"/></linearGradient>
  <g id="phFish"><path d="M0 0 q20 -18 44 -4 q6 4 8 4 q-2 0 -8 4 q-24 14 -44 -4z" fill="#FF8A3D" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M50 0 l16 -14 q-4 14 0 28z" fill="#FFB547" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M16 -8 q8 8 0 16" fill="none" stroke="#E0642A" stroke-width="2.5"/><circle cx="7" cy="-3" r="3.4" fill="#2B2420"/><circle cx="8" cy="-4.2" r="1.2" fill="#fff"/><path d="M22 -14 q8 -10 16 -2" fill="#FFB547" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/></g>
- <clipPath id="phClip"><rect width="1200" height="360" rx="0"/></clipPath>
 </defs>
-<rect width="1200" height="360" fill="url(#phSky)"/>
-<g opacity=".35" stroke="#fff" stroke-width="10" stroke-linecap="round"><path d="M-20 70 Q300 20 640 60"/><path d="M500 120 Q800 80 1220 110"/></g>
-<g class="ph-sun" transform="translate(1110 62)"><g class="ph-rays" fill="#FFD84D"><rect x="-4" y="-58" width="8" height="16" rx="4" transform="rotate(0)"/><rect x="-4" y="-58" width="8" height="16" rx="4" transform="rotate(30)"/><rect x="-4" y="-58" width="8" height="16" rx="4" transform="rotate(60)"/><rect x="-4" y="-58" width="8" height="16" rx="4" transform="rotate(90)"/><rect x="-4" y="-58" width="8" height="16" rx="4" transform="rotate(120)"/><rect x="-4" y="-58" width="8" height="16" rx="4" transform="rotate(150)"/><rect x="-4" y="-58" width="8" height="16" rx="4" transform="rotate(180)"/><rect x="-4" y="-58" width="8" height="16" rx="4" transform="rotate(210)"/><rect x="-4" y="-58" width="8" height="16" rx="4" transform="rotate(240)"/><rect x="-4" y="-58" width="8" height="16" rx="4" transform="rotate(270)"/><rect x="-4" y="-58" width="8" height="16" rx="4" transform="rotate(300)"/><rect x="-4" y="-58" width="8" height="16" rx="4" transform="rotate(330)"/></g><circle r="34" fill="#FFD84D" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="-11" cy="-4" r="3.2" fill="#2B2420"/><circle cx="11" cy="-4" r="3.2" fill="#2B2420"/><path d="M-10 9 q10 9 20 0" fill="none" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="-20" cy="7" r="5" fill="#FF9A76" opacity=".7"/><circle cx="20" cy="7" r="5" fill="#FF9A76" opacity=".7"/></g>
-<g class="ph-cl a" fill="#fff" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"><path d="M60 92 q-4 -26 24 -26 q8 -22 36 -14 q20 -10 34 10 q24 0 20 30z"/></g>
-<g class="ph-cl b" fill="#fff" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"><path d="M640 66 q-2 -20 20 -20 q8 -18 30 -10 q16 -6 24 10 q20 2 16 20z"/></g>
-<g class="ph-cl c" fill="#fff" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"><path d="M880 140 q-2 -18 18 -18 q8 -16 26 -8 q16 -4 20 10 q16 2 12 16z"/></g>
+<image href="img/dock-bg.webp" x="0" y="0" width="1200" height="514" preserveAspectRatio="xMidYMid slice"/>
 <g class="ph-bird" fill="none" stroke="#2B2420" stroke-width="3" stroke-linecap="round"><path class="w" d="M0 0 q8 -8 14 0 q6 -8 14 0"/></g>
 <g class="ph-bird b2" fill="none" stroke="#2B2420" stroke-width="3" stroke-linecap="round"><path class="w" d="M0 0 q6 -6 11 0 q5 -6 11 0"/></g>
-<path d="M760 232 q40 -46 90 -40 q30 -30 70 -6 q50 -10 70 46z" fill="#7CCB6B" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M940 232 q20 -30 60 -26 q30 -20 60 4 q30 0 40 22z" fill="#5DB35A" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
-<g transform="translate(1010 150)"><path d="M-10 60 l4 -56 h12 l4 56z" fill="#fff" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M-8 30 h16 M-7 16 h14" stroke="#F25F4C" stroke-width="6"/><rect x="-10" y="-14" width="20" height="18" rx="3" fill="#FFE07A" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M-13 -14 l13 -14 l13 14z" fill="#F25F4C" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/></g>
-<rect y="226" width="1200" height="134" fill="url(#phSea)"/>
-<g class="ph-wv back"><path d="M0 232 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 q20.0 -6 40.0 0 t40.0 0 V372 H0Z" fill="#5BC8F2"/></g>
-<g stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55" fill="none"><path d="M880 280 q14 -6 28 0"/><path d="M1000 312 q14 -6 28 0 q14 6 28 0"/><path d="M620 330 q14 -6 28 0"/><path d="M470 300 q10 -5 20 0"/></g>
-<!-- ripples at bobber -->
+<g class="ph-glint" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"><path d="M880 420 q14 -6 28 0"/><path d="M1010 465 q14 -6 28 0 q14 6 28 0"/><path d="M820 490 q12 -5 24 0"/></g>
 <g fill="none" stroke="#fff" stroke-width="3">
- <ellipse cx="620" cy="240" rx="10" ry="3"><animate attributeName="rx" dur="5s" repeatCount="indefinite" keyTimes="0;.30;.42;1" values="10;14;40;40"/><animate attributeName="opacity" dur="5s" repeatCount="indefinite" keyTimes="0;.30;.42;.43;1" values=".7;.7;0;0;.7"/></ellipse>
- <ellipse cx="620" cy="240" rx="18" ry="5" opacity=".4"><animate attributeName="rx" dur="2.2s" repeatCount="indefinite" values="16;26;16"/></ellipse>
+ <ellipse cx="700" cy="453" rx="10" ry="3"><animate attributeName="rx" dur="5s" repeatCount="indefinite" keyTimes="0;.30;.42;1" values="10;14;44;44"/><animate attributeName="opacity" dur="5s" repeatCount="indefinite" keyTimes="0;.30;.42;.43;1" values=".8;.8;0;0;.8"/></ellipse>
+ <ellipse cx="700" cy="453" rx="18" ry="5" opacity=".5"><animate attributeName="rx" dur="2.2s" repeatCount="indefinite" values="16;28;16"/></ellipse>
 </g>
-<!-- splash -->
-<g transform="translate(616 234)" fill="#BDEBFF" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
- <g><animateTransform attributeName="transform" type="scale" dur="5s" repeatCount="indefinite" keyTimes="0;.38;.46;.56;1" values="0.01;0.01;1;1.15;0.01"/><animate attributeName="opacity" dur="5s" repeatCount="indefinite" keyTimes="0;.38;.40;.52;.58;1" values="0;0;1;1;0;0"/>
+<g transform="translate(696 447)" fill="#D6F3FF" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+ <g><animateTransform attributeName="transform" type="scale" dur="5s" repeatCount="indefinite" keyTimes="0;.38;.46;.56;1" values="0.01;0.01;1.2;1.35;0.01"/><animate attributeName="opacity" dur="5s" repeatCount="indefinite" keyTimes="0;.38;.40;.52;.58;1" values="0;0;1;1;0;0"/>
   <path d="M-38 4 q-8 -30 6 -44 q4 22 14 30 q2 -40 18 -54 q10 30 2 60 q14 -22 30 -26 q-4 24 -18 34z"/>
   <circle cx="-56" cy="-34" r="6"/><circle cx="50" cy="-48" r="7"/><circle cx="64" cy="-18" r="5"/><circle cx="-30" cy="-70" r="5"/>
  </g>
 </g>
-<!-- front wave -->
-<g class="ph-wv front"><path d="M0 244 q27.5 -7 55.0 0 t55.0 0 q27.5 -7 55.0 0 t55.0 0 q27.5 -7 55.0 0 t55.0 0 q27.5 -7 55.0 0 t55.0 0 q27.5 -7 55.0 0 t55.0 0 q27.5 -7 55.0 0 t55.0 0 q27.5 -7 55.0 0 t55.0 0 q27.5 -7 55.0 0 t55.0 0 q27.5 -7 55.0 0 t55.0 0 q27.5 -7 55.0 0 t55.0 0 q27.5 -7 55.0 0 t55.0 0 q27.5 -7 55.0 0 t55.0 0 q27.5 -7 55.0 0 t55.0 0 q27.5 -7 55.0 0 t55.0 0 q27.5 -7 55.0 0 t55.0 0 q27.5 -7 55.0 0 t55.0 0 q27.5 -7 55.0 0 t55.0 0 q27.5 -7 55.0 0 t55.0 0 q27.5 -7 55.0 0 t55.0 0 q27.5 -7 55.0 0 t55.0 0 q27.5 -7 55.0 0 t55.0 0 q27.5 -7 55.0 0 t55.0 0 V384 H0Z" fill="#2AA6E4" opacity=".55"/></g>
-<!-- dock -->
-<g>
- <g fill="#7A4A28" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"><rect x="36" y="262" width="22" height="98"/><rect x="200" y="262" width="22" height="98"/><rect x="392" y="262" width="22" height="98"/></g>
- <path d="M0 236 H436 L444 256 H0z" fill="#E2A766" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
- <path d="M0 256 H444 V276 H0z" fill="#B87A44" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
- <g stroke="#B87A44" stroke-width="3"><path d="M88 238 l3 16 M178 238 l3 16 M268 238 l3 16 M358 238 l3 16"/></g>
- <g stroke="#8C5A30" stroke-width="2.5" fill="none" opacity=".7"><path d="M20 266 h30 M120 270 h40 M260 264 h34 M330 270 h30"/></g>
- <g transform="translate(414 196)"><rect x="-9" y="0" width="18" height="44" rx="4" fill="#9B6334" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="0" cy="30" rx="15" ry="7" fill="#E8D7A8" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="0" cy="24" rx="13" ry="6" fill="#E8D7A8" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/></g>
+<text x="66" y="200" font-family="Jua" font-size="34" fill="#FF8A3D" stroke="#fff" stroke-width="6" paint-order="stroke" text-anchor="middle" opacity="0">+1<animate attributeName="opacity" dur="5s" repeatCount="indefinite" keyTimes="0;.91;.93;.99;1" values="0;0;1;0;0"/><animateTransform attributeName="transform" type="translate" dur="5s" repeatCount="indefinite" keyTimes="0;.91;1" values="0 10;0 10;0 -18"/></text>
+<g><animateTransform attributeName="transform" type="rotate" dur="5s" repeatCount="indefinite" keyTimes="0;.30;.36;.42;.50;.60;.82;.90;1" values="2 375 375;2 375 375;4 375 375;-5 375 375;-5 375 375;-3 375 375;-3 375 375;2 375 375;2 375 375"/>
+ <image href="img/kid-pull.webp" x="235" y="85" width="283.1" height="290"/>
 </g>
-<!-- tackle box -->
-<g transform="translate(62 204)"><path d="M18 0 h30 v8 h-6 v-2 h-18 v2 h-6z" fill="#2C6B42" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><rect x="0" y="8" width="66" height="28" rx="5" fill="#3FAE66" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M0 18 h66" stroke="#2B2420" stroke-width="3"/><rect x="28" y="20" width="10" height="8" rx="2" fill="#FFD84D" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/></g>
-<!-- bucket -->
-<g class="ph-pail" transform="translate(196 176)">
- <path d="M8 22 Q36 -20 64 22" fill="none" stroke="#2B2420" stroke-width="4"/>
- <path d="M20 20 l-10 -26 l14 8 l4 -14 l8 30z" fill="#4FA3E8" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
- <path d="M4 22 h64 l-8 40 h-48z" fill="url(#phPail)" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
- <path d="M8 36 h56 M10 50 h52" stroke="#6E8FA8" stroke-width="3"/>
- <ellipse cx="36" cy="22" rx="32" ry="8" fill="#D8E6EE" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="36" cy="23" rx="26" ry="4.5" fill="#3E9AD6"/>
- <animateTransform attributeName="transform" type="translate" additive="replace" dur="5s" repeatCount="indefinite" keyTimes="0;.88;.92;.95;1" values="196 176;196 176;196 170;196 176;196 176"/>
-</g>
-<text x="232" y="160" font-family="Jua" font-size="30" fill="#FF8A3D" stroke="#fff" stroke-width="5" paint-order="stroke" text-anchor="middle" opacity="0">+1<animate attributeName="opacity" dur="5s" repeatCount="indefinite" keyTimes="0;.91;.93;.99;1" values="0;0;1;0;0"/><animateTransform attributeName="transform" type="translate" dur="5s" repeatCount="indefinite" keyTimes="0;.91;1" values="0 10;0 10;0 -16"/></text>
-<!-- fishing line -->
-<path fill="none" stroke="#2B2420" stroke-width="2"><animate attributeName="d" dur="5s" repeatCount="indefinite" keyTimes="0;.30;.36;.42;.50;.60;.82;.90;1" values="M560 40 Q600 120 620 232;M560 40 Q600 120 620 232;M566 51 Q606 146 620 242;M541 11 Q573 113 605 215;M541 11 Q556 60 572 110;M546 18 Q548 56 550 95;M546 18 Q548 60 550 100;M560 40 Q600 120 620 232;M560 40 Q600 120 620 232"/></path>
-<!-- bobber -->
-<g><animateTransform attributeName="transform" type="translate" dur="5s" repeatCount="indefinite" keyTimes="0;.30;.36;.42;.50;.60;.82;.90;1" values="620 232;620 232;620 244;620 244;620 244;620 244;620 244;620 232;620 232"/><animate attributeName="opacity" dur="5s" repeatCount="indefinite" keyTimes="0;.30;.36;.42;.50;.60;.82;.90;1" values="1;1;1;0;0;0;0;1;1" />
+<path fill="none" stroke="#2B2420" stroke-width="2"><animate attributeName="d" dur="5s" repeatCount="indefinite" keyTimes="0;.30;.36;.42;.50;.60;.82;.90;1" values="M528 95 Q673 216 700 445;M528 95 Q673 216 700 445;M537 100 Q676 222 700 455;M492 78 Q602 229 690 425;M492 78 Q554 147 615 215;M503 83 Q505 122 507 161;M503 83 Q505 124 507 165;M528 95 Q673 216 700 445;M528 95 Q673 216 700 445"/></path>
+<g><animateTransform attributeName="transform" type="translate" dur="5s" repeatCount="indefinite" keyTimes="0;.30;.36;.42;.50;.60;.82;.90;1" values="700 445;700 445;700 457;700 457;700 457;700 457;700 457;700 445;700 445"/><animate attributeName="opacity" dur="5s" repeatCount="indefinite" keyTimes="0;.30;.36;.42;.50;.60;.82;.90;1" values="1;1;1;0;0;0;0;1;1"/>
  <g class="ph-bob"><path d="M-10 0 a10 10 0 0 1 20 0z" fill="#F25F4C" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M-10 0 a10 10 0 0 0 20 0z" fill="#fff" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M0 -10 v-8" stroke="#2B2420" stroke-width="3"/></g>
 </g>
-<!-- fish -->
-<g><animateTransform attributeName="transform" type="translate" dur="5s" repeatCount="indefinite" keyTimes="0;.30;.36;.42;.50;.60;.82;.88;.92;1" values="625 262;625 262;620 258;605 215;572 110;550 95;550 100;238 112;238 168;238 168"/><animate attributeName="opacity" dur="5s" repeatCount="indefinite" keyTimes="0;.30;.36;.42;.50;.60;.82;.88;.92;1" values="0;0;0;1;1;1;1;1;0;0"/>
- <g transform="rotate(84) scale(1.35)"><g class="ph-wiggle"><use href="#phFish"/></g></g>
-</g>
-<!-- kid -->
-<g><animateTransform attributeName="transform" type="translate" dur="5s" repeatCount="indefinite" keyTimes="0;.30;.36;.42;.50;.60;.82;.90;1" values="0 0;0 0;0 2;0 -5;0 -5;0 -3;0 -3;0 0;0 0"/>
- <g fill="#FFC93C" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"><path d="M272 212 h24 v26 h-28 q-2 -8 4 -10z"/><path d="M306 212 h24 v16 q8 2 6 10 h-30z"/></g>
- <path d="M268 178 h66 v30 q0 8 -8 8 h-18 l-4 -10 l-4 10 h-24 q-8 0 -8 -8z" fill="#3D7DCA" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
- <path d="M264 186 q-6 -46 18 -58 h38 q24 12 18 58z" fill="#F25F4C" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
- <path d="M266 150 h70 M264 168 h74" stroke="#fff" stroke-width="7"/>
- <path d="M264 186 q-6 -46 18 -58 h38 q24 12 18 58z" fill="none" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
- <!-- rod -->
- <g><animateTransform attributeName="transform" type="rotate" dur="5s" repeatCount="indefinite" keyTimes="0;.30;.36;.42;.50;.60;.82;.90;1" values="0 345 160;0 345 160;3 345 160;-8 345 160;-8 345 160;-6 345 160;-6 345 160;0 345 160;0 345 160"/>
-  <path d="M318 180 L560 40" stroke="#2B2420" stroke-width="11" stroke-linecap="round"/><path d="M318 180 L560 40" stroke="#E08A3C" stroke-width="5.5" stroke-linecap="round"/>
-  <path d="M318 180 L380 144" stroke="#2B2420" stroke-width="13" stroke-linecap="round"/><path d="M318 180 L380 144" stroke="#4A4A4A" stroke-width="7" stroke-linecap="round"/>
-  <circle cx="340" cy="176" r="11" fill="#B9C6CF" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="340" cy="176" r="4" fill="#2B2420"/>
- </g>
- <path d="M278 140 Q300 170 344 162" fill="none" stroke="#2B2420" stroke-width="19" stroke-linecap="round"/><path d="M278 140 Q300 170 344 162" fill="none" stroke="#F25F4C" stroke-width="12" stroke-linecap="round"/>
- <path d="M326 138 Q346 140 362 152" fill="none" stroke="#2B2420" stroke-width="19" stroke-linecap="round"/><path d="M326 138 Q346 140 362 152" fill="none" stroke="#F25F4C" stroke-width="12" stroke-linecap="round"/>
- <circle cx="346" cy="162" r="10" fill="#FFD8B5" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="364" cy="152" r="10" fill="#FFD8B5" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
- <circle cx="257" cy="96" r="10" fill="#FFD8B5" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="343" cy="96" r="10" fill="#FFD8B5" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
- <circle cx="300" cy="92" r="44" fill="#FFD8B5" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
- <path d="M262 76 q10 10 22 4 q4 10 16 6 q10 8 22 -2 q8 6 16 2 l-2 -16 h-72z" fill="#6B3E26" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
- <path d="M240 66 q60 -22 120 0 q4 10 -6 12 q-54 -14 -108 0 q-10 -2 -6 -12z" fill="#FFC93C" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
- <path d="M262 60 q2 -38 38 -38 q36 0 38 38z" fill="#FFC93C" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
- <path d="M263 52 q37 -10 74 0 v8 q-37 -10 -74 0z" fill="#3D7DCA" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
- <g><animate attributeName="opacity" dur="5s" repeatCount="indefinite" keyTimes="0;.30;.36;.42;.50;.60;.82;.90;1" values="1;1;1;0;0;0;0;1;1" />
-  <ellipse cx="283" cy="98" rx="5.5" ry="7.5" fill="#2B2420"/><ellipse cx="317" cy="98" rx="5.5" ry="7.5" fill="#2B2420"/><circle cx="285" cy="95" r="2" fill="#fff"/><circle cx="319" cy="95" r="2" fill="#fff"/>
-  <path d="M290 112 q10 9 20 0" fill="none" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
- </g>
- <g opacity="0"><animate attributeName="opacity" dur="5s" repeatCount="indefinite" keyTimes="0;.30;.36;.42;.50;.60;.82;.90;1" values="0;0;0;1;1;1;1;0;0" />
-  <path d="M276 92 l10 6 l-10 6 M324 92 l-10 6 l10 6" fill="none" stroke="#2B2420" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M288 108 q12 0 24 0 q-2 16 -12 16 q-10 0 -12 -16z" fill="#C93A3A" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M294 118 q6 -4 12 0 q-2 5 -6 5 q-4 0 -6 -5z" fill="#FF8E8E"/>
-  <g stroke="#2B2420" stroke-width="3" stroke-linecap="round"><path d="M236 50 l-12 -8 M232 70 l-14 0 M240 88 l-12 6"/></g>
- </g>
- <ellipse cx="274" cy="110" rx="8" ry="5" fill="#FF9A8A" opacity=".75"/><ellipse cx="326" cy="110" rx="8" ry="5" fill="#FF9A8A" opacity=".75"/>
+<g><animateTransform attributeName="transform" type="translate" dur="5s" repeatCount="indefinite" keyTimes="0;.30;.36;.42;.50;.60;.82;.88;.92;1" values="705 475;705 475;702 470;690 425;615 215;507 161;507 165;66 140;66 222;66 222"/><animate attributeName="opacity" dur="5s" repeatCount="indefinite" keyTimes="0;.30;.36;.42;.50;.60;.82;.88;.92;1" values="0;0;0;1;1;1;1;1;0;0"/>
+ <g transform="rotate(84) scale(1.5)"><g class="ph-wiggle"><use href="#phFish"/></g></g>
 </g>
 </svg>
 <script>
 /* 좁은 화면에서는 낚시하는 부분(가운데)을 보여 줌 */
 (()=>{const sc=document.querySelector(".ph-scene");if(!sc)return;const mq=matchMedia("(max-width:760px)");
-const fit=()=>sc.setAttribute("viewBox",mq.matches?"170 0 540 360":"0 0 1200 360");fit();mq.addEventListener?.("change",fit)})();
+const fit=()=>sc.setAttribute("viewBox",mq.matches?"150 40 680 474":"0 0 1200 514");fit();mq.addEventListener?.("change",fit)})();
 </script>
       <div class="ph-text">
         <div class="ph-bubble">오늘은 어떤 문제를 낚아 볼까? 🎣</div>
@@ -694,29 +635,7 @@ const fit=()=>sc.setAttribute("viewBox",mq.matches?"170 0 540 360":"0 0 1200 360
       <div class="sea" id="sea">
         <div class="sun"></div><div class="cloud" style="animation-delay:-12s">☁️</div><div class="cloud" style="animation-delay:-31s;top:15%;font-size:34px">☁️</div>
         <div class="wave"></div>
-        <div class="boat"><div class="flag" id="boatFlag"></div><svg class="kidboat" viewBox="0 0 300 220" aria-hidden="true">
-  <path class="kb-line" d="M276 20 Q282 110 284 186" fill="none" stroke="#2B2420" stroke-width="2"/>
-  <g class="kb-bob"><path d="M276 186 a8 8 0 0 1 16 0z" fill="#F25F4C" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M276 186 a8 8 0 0 0 16 0z" fill="#fff" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/></g>
-  <path d="M112 156 q-4 -40 14 -50 h32 q18 10 14 50z" fill="#F25F4C" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M112 128 h60 M110 144 h64" stroke="#fff" stroke-width="6"/>
-  <g class="kb-rod"><path d="M160 150 L276 20" stroke="#2B2420" stroke-width="10" stroke-linecap="round"/><path d="M160 150 L276 20" stroke="#E08A3C" stroke-width="5" stroke-linecap="round"/>
-   <circle cx="176" cy="140" r="9" fill="#B9C6CF" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/></g>
-  <path d="M122 118 Q140 140 178 130" fill="none" stroke="#2B2420" stroke-width="17" stroke-linecap="round"/><path d="M122 118 Q140 140 178 130" fill="none" stroke="#F25F4C" stroke-width="10" stroke-linecap="round"/>
-  <circle cx="180" cy="128" r="9" fill="#FFD8B5" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
-  <circle cx="108" cy="82" r="8" fill="#FFD8B5" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="176" cy="82" r="8" fill="#FFD8B5" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
-  <circle cx="142" cy="78" r="36" fill="#FFD8B5" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M110 66 q8 8 18 3 q4 8 14 5 q8 6 18 -2 q6 5 14 2 l-2 -14 h-60z" fill="#6B3E26" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M92 58 q50 -18 100 0 q3 8 -5 10 q-45 -12 -90 0 q-8 -2 -5 -10z" fill="#FFC93C" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M110 53 q2 -32 32 -32 q30 0 32 32z" fill="#FFC93C" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M111 46 q31 -8 62 0 v7 q-31 -8 -62 0z" fill="#3D7DCA" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
-  <ellipse cx="129" cy="84" rx="4.5" ry="6" fill="#2B2420"/><ellipse cx="155" cy="84" rx="4.5" ry="6" fill="#2B2420"/><circle cx="130.5" cy="81.5" r="1.6" fill="#fff"/><circle cx="156.5" cy="81.5" r="1.6" fill="#fff"/>
-  <path d="M134 96 q8 7 16 0" fill="none" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
-  <ellipse cx="121" cy="94" rx="6.5" ry="4" fill="#FF9A8A" opacity=".75"/><ellipse cx="163" cy="94" rx="6.5" ry="4" fill="#FF9A8A" opacity=".75"/>
-  <path d="M22 150 H252 Q244 196 202 198 H76 Q32 196 22 150Z" fill="var(--tc,#3D7DCA)" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M30 164 H246" stroke="#fff" stroke-width="6" opacity=".85"/>
-  <path d="M22 150 H252" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
-  <circle cx="70" cy="178" r="7" fill="#fff" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="110" cy="178" r="7" fill="#fff" stroke="#2B2420" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
-</svg></div>
+        <div class="boat"><div class="flag" id="boatFlag"></div><div class="kidboat"><img src="img/kid-boat.webp" alt="" width="944" height="700"><svg viewBox="0 0 944 700" aria-hidden="true"><path d="M940 20 Q960 300 952 830" fill="none" stroke="#2B2420" stroke-width="3"/><g class="kb-bob"><path d="M938 830 a14 14 0 0 1 28 0z" fill="#F25F4C" stroke="#2B2420" stroke-width="3"/><path d="M938 830 a14 14 0 0 0 28 0z" fill="#fff" stroke="#2B2420" stroke-width="3"/></g></svg></div></div>
         <div id="swimmers"></div>
         <div class="castbox">
           <button class="castbtn" id="castBtn">🎣 문제 낚으러 가기</button>

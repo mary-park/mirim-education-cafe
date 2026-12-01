@@ -99,7 +99,8 @@
         "Web Audio"
       ],
       "testUrl": "games/fishing/",
-      "boxName": "월척\n낚시 퀴즈"
+      "boxName": "월척\n낚시 퀴즈",
+      "cover": "assets/img/apps/fishing-cover.webp"
     },
     {
       "id": "gift",
