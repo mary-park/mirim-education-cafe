@@ -96,7 +96,7 @@ python -m http.server 8000
 
 ## 이미지
 
-`assets/img/cafe/`의 카페 배경·소품·나뭇결과 `assets/img/apps/dawon-cover.webp`는 Higgsfield(GPT Image 2.6)로 만든 일러스트입니다. `assets/img/apps/goldenbell-cover.webp`(골든벨 퀴즈 표지)와 다른 버전 `goldenbell-cover-alt.webp`도 같은 방식으로 만들었습니다.
+`assets/img/cafe/`의 카페 배경·소품·나뭇결과 `assets/img/apps/dawon-cover.webp`는 Higgsfield(GPT Image 2.6)로 만든 일러스트입니다. `assets/img/apps/goldenbell-cover.webp`(골든벨 퀴즈 표지)와 다른 버전 `goldenbell-cover-alt.webp`도 같은 방식으로 만들었습니다. `assets/img/apps/gift-cover.webp`(이번에는 선물입니다! 표지)와 다른 버전 `gift-cover-alt.webp`도 골든벨 표지를 참고 이미지로 넣어 같은 방식으로 만들었습니다.
 
 ## 사장님 소개 고치기
 

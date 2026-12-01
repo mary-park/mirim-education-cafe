@@ -121,7 +121,8 @@
         "SheetJS"
       ],
       "testUrl": "games/gift/",
-      "boxName": "이번에는\n선물입니다!"
+      "boxName": "이번에는\n선물입니다!",
+      "cover": "assets/img/apps/gift-cover.webp"
     },
     {
       "id": "dice",
