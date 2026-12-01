@@ -25,6 +25,7 @@ const S3 = (() => {
 
   /* 하늘·빛 */
   scene.background = canvasTex(2, 256, (g,w,h) => { const l = g.createLinearGradient(0,0,0,h); l.addColorStop(0,'#3f8fe0'); l.addColorStop(.55,'#8fd0f5'); l.addColorStop(1,'#fff4d8'); g.fillStyle = l; g.fillRect(0,0,w,h); });
+  try { new THREE.TextureLoader().load('img/sky.webp', t => { scene.background = t; }); } catch(e){}   // 애니메이션풍 하늘 그림 (못 불러오면 그라데이션)
   scene.fog = new THREE.Fog(0xcfe9f7, 140, 420);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x88a070, .55));
   const sun = new THREE.DirectionalLight(0xffffff, .6); sun.position.set(-40, 80, 30); scene.add(sun);

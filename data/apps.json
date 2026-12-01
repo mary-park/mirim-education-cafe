@@ -153,6 +153,7 @@
       "name": "퀴즈 야구",
       "floor": "class",
       "status": "brewing",
+      "cover": "assets/img/apps/baseball-cover.webp",
       "color": "#1F3C88",
       "accent": "#FF4D5E",
       "boxLine": "맞히면 마운드에!\n던지고 치는 팀 대항 퀴즈",

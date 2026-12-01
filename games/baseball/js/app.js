@@ -59,7 +59,7 @@ function renderSetup(){
     $(id).innerHTML = opts.map(([v,l]) => `<button type="button" data-v='${JSON.stringify(v)}' aria-pressed="${cfg[key]===v}">${l}</button>`).join('');
   }
   $('teamNames').innerHTML = Array.from({length:cfg.teams}, (_,i) =>
-    `<input aria-label="${i+1}번 팀 이름" data-i="${i}" maxlength="10" value="${esc(cfg.names[i]||DEF_NAMES[i])}" style="border-left:8px solid ${COLORS[i]}">`).join('');
+    `<label class="tn"><img src="img/team${i+1}.webp" alt=""><input aria-label="${i+1}번 팀 이름" data-i="${i}" maxlength="10" value="${esc(cfg.names[i]||DEF_NAMES[i])}" style="border-left:8px solid ${COLORS[i]}"></label>`).join('');
   ['Saved','Paste','Link'].forEach(k => $('src'+k).classList.toggle('hide', cfg.source !== k.toLowerCase()));
   const list = QSET.list();
   $('srcSaved').innerHTML = list.length
@@ -93,7 +93,7 @@ let G = null, timerId = null, playing = false;
 const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 function newGame(){
   const set = currentSet(); if (!set) return;
-  const teams = Array.from({length:cfg.teams}, (_,i) => ({name:cfg.names[i]||DEF_NAMES[i], color:COLORS[i], score:0}));
+  const teams = Array.from({length:cfg.teams}, (_,i) => ({name:cfg.names[i]||DEF_NAMES[i], color:COLORS[i], emb:`img/team${i+1}.webp`, score:0}));
   const modes = cfg.rounds === 4 ? ['pitch','bat','pitch','bat'] : ['pitch','bat'];
   G = {items:set.items, deck:[], teams, modes, round:0, turn:0, order:[], derby:false, state:'roundIntro', cur:null};
   buildOrder(); show('game'); go('roundIntro');
@@ -169,7 +169,7 @@ function finishPlay(){
   const c = G.cur, m = mode();
   team().score += c.out.pts;
   const big = m==='pitch' ? {ball:'볼', strike:'스트라이크!', out:'아웃!'}[c.out.res] : c.out.res==='hr' ? 'HOME RUN!' : c.out.label + '!';
-  FX.cutin(big, `+${c.out.pts}점`, team().color);
+  FX.cutin(big, `+${c.out.pts}점`, team().color, team().emb);
   if (m==='bat' && ['hr','xbh','single'].includes(c.out.res) || m==='pitch' && c.out.res==='out') S3.cheer(.8);
   go('result');
 }
@@ -182,7 +182,8 @@ const FX = {
   impact(){ if (RM()) return; $('flash').animate([{opacity:.95,background:'#fff'},{opacity:.85,background:'#1d1633',offset:.25},{opacity:.6,background:'#fff',offset:.5},{opacity:0}], {duration:260}); },
   puff(){ if (RM()) return; $('flash').animate([{opacity:.25},{opacity:0}], {duration:120}); },
   pitchName(n){ const el = $('pitchName'); el.textContent = n + '!'; el.animate([{opacity:0,transform:'rotate(-10deg) scale(.4)'},{opacity:1,transform:'rotate(-10deg) scale(1.1)',offset:.2},{opacity:1,transform:'rotate(-10deg) scale(1)',offset:.8},{opacity:0,transform:'rotate(-10deg) translateX(40px)'}], {duration:900*cfg.speed, fill:'forwards'}); },
-  cutin(txt, sub, color){
+  cutin(txt, sub, color, emb){
+    $('cutEmb').src = emb || ''; $('cutEmb').style.display = emb ? '' : 'none';
     $('cutTxt').textContent = txt; $('cutSub').textContent = sub; const b = $('cutBand'); b.style.setProperty('--tc', color);
     b.getAnimations().forEach(a=>a.cancel());
     b.animate([{transform:'skewY(-5deg) translateX(-115%)'},{transform:'skewY(-5deg) translateX(4%)',offset:.14},{transform:'skewY(-5deg) translateX(0)',offset:.2},{transform:'skewY(-5deg) translateX(0)',opacity:1,offset:.86},{transform:'skewY(-5deg) translateX(30%)',opacity:0}], {duration:2300, easing:'cubic-bezier(.2,.9,.3,1)', fill:'forwards'});
@@ -207,7 +208,7 @@ function show(id){ ['setup','game','end'].forEach(s => $(s).classList.toggle('hi
 function renderBoard(){
   $('rdLabel').textContent = G.derby ? '홈런 더비' : `${Math.floor(G.round/2)+1}이닝 ${mode()==='pitch'?'수비 · 투수':'공격 · 타자'}`;
   $('teams').innerHTML = G.teams.map((t,i) => `<div class="tm ${G.order[G.turn]===i && G.state!=='roundIntro'?'on':''}">
-    <span class="dot" style="background:${t.color}"></span><span class="nm">${esc(t.name)}</span><span class="sc">${t.score}</span>
+    <img class="emb" src="${t.emb}" alt=""><span class="nm">${esc(t.name)}</span><span class="sc">${t.score}</span>
     <button type="button" data-adj="${i}" data-d="-1" aria-label="${esc(t.name)} 1점 빼기">−</button><button type="button" data-adj="${i}" data-d="1" aria-label="${esc(t.name)} 1점 더하기">+</button></div>`).join('');
 }
 function renderZone(){
@@ -232,7 +233,7 @@ function barsHTML(){
 function render(){
   renderBoard(); renderZone();
   const t = team(), c = G.cur, m = mode(), P = $('panel');
-  const who = `<div class="who"><span class="dot" style="background:${t.color}"></span>${esc(t.name)} 차례</div>`;
+  const who = `<div class="who"><img class="emb" src="${t.emb}" alt="">${esc(t.name)} 차례</div>`;
   if (G.state === 'roundIntro'){
     const inn = Math.floor(G.round/2)+1;
     const msg = G.derby ? ['홈런 더비!','동점 팀만 문제 1개씩. 맞히면 타격 1회, 점수가 높은 팀이 우승해요.']
@@ -273,7 +274,7 @@ function showEnd(){
   clearInterval(timerId);
   const ranked = G.teams.slice().sort((a,b)=>b.score-a.score);
   const pod = [ranked[1],ranked[0],ranked[2]].filter(Boolean), h = {0:220,1:160,2:120};
-  $('podium').innerHTML = pod.map(t => { const r = ranked.indexOf(t); return `<div class="pod" style="background:${t.color};height:${h[r]}px"><span>${r+1}위</span><span>${esc(t.name)}</span><b>${t.score}점</b></div>`; }).join('');
+  $('podium').innerHTML = pod.map(t => { const r = ranked.indexOf(t); return `<div class="pod" style="background:${t.color};height:${h[r]}px"><img src="${t.emb}" alt=""><span>${r+1}위</span><span>${esc(t.name)}</span><b>${t.score}점</b></div>`; }).join('');
   $('rank').innerHTML = ranked.map((t,i)=>`<li><span>${i+1}위 ${esc(t.name)}</span><span>${t.score}점</span></li>`).join('');
   show('end'); SFX.crowd(.5, 3);
 }
