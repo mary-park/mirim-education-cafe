@@ -133,6 +133,47 @@ th,td{padding:6px 4px;border-bottom:1px solid rgba(128,100,80,.3);text-align:rig
 #confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:3px;animation:fall linear forwards}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#3B2A20;color:#fff;padding:10px 18px;border-radius:30px;z-index:60}
 
+
+/* ---------- 큰 화면 (교실 TV·전자칠판) ---------- */
+body.big .score,body.big .play{max-width:none}
+body.big .play{grid-template-columns:minmax(0,1.75fr) minmax(340px,1fr);gap:28px}
+body.big .board{max-height:calc(100vh - 150px)}
+body.big .side b,body.big .side .n{font-size:30px}
+body.big .side .gs{font-size:18px}
+body.big .round{font-size:22px}
+body.big .turn{font-size:40px}body.big .turn small{font-size:24px}body.big .turn .dot{width:60px;height:60px}
+body.big .qtext{font-size:40px}
+body.big .choices button{font-size:30px;min-height:84px}
+body.big .msg{font-size:48px}body.big .ans{font-size:30px}
+body.big .timer .bar{height:20px}body.big .timer .sec{font-size:38px}
+body.big .lock span{font-size:20px}
+body.big .final h1{font-size:72px}body.big .final .sub{font-size:26px}body.big .final .card{max-width:1000px;font-size:20px}body.big table{font-size:20px}
+#bigBtn[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#3B2A20}
+
+/* ---------- 태블릿 1대1 (마주 보기) ---------- */
+input.name{font:inherit;min-height:44px;border-radius:12px;border:2px solid var(--sub);padding:4px 12px;width:12em;max-width:100%;background:var(--card);color:var(--cardInk)}
+#duel{height:100vh;height:100dvh;display:grid;grid-template-rows:minmax(0,auto) minmax(0,1fr) minmax(0,auto);gap:8px;padding:8px;overflow:hidden}
+.zone{border-radius:18px;padding:12px 16px;background:var(--card);color:var(--cardInk);min-height:150px;max-height:36vh;overflow:auto;transition:opacity .3s,box-shadow .3s}
+.zone.top{transform:rotate(180deg)}
+.zone.me{box-shadow:0 0 0 4px var(--gold)}
+.zone.wait{opacity:.7}
+.zone .who{display:flex;align-items:center;gap:10px;font-family:Jua,sans-serif;font-size:24px}
+.zone .who .n{margin-left:auto;font-size:20px}
+.zone .qtext{font-size:22px;margin:6px 0 10px}
+.zone .choices button{font-size:18px;min-height:52px}
+.zone .msg{font-size:26px;margin:2px 0}
+.zone .ans{font-size:19px}
+.zone .waiting{color:var(--sub);font-size:18px;margin:8px 0 0}
+.zone .timer{margin:6px 0 2px}
+.zone .row{margin-top:8px}
+.dmid{display:flex;align-items:center;justify-content:center;gap:8px;min-height:0}
+#duel .boardbox{height:100%;max-width:100%;aspect-ratio:var(--ar);padding:8px;display:flex}
+#duel .board{max-height:none;height:100%;width:auto;flex:1}
+.dtools{display:flex;flex-direction:column;gap:6px}
+.dtools button{min-height:44px;min-width:44px;padding:4px;font-size:20px}
+.cell.ghost::after{content:"";position:absolute;inset:14%;border-radius:50%;background:var(--hov);opacity:.55;outline:3px dashed var(--gold);outline-offset:2px}
+@media(orientation:landscape) and (max-height:820px){.zone{min-height:120px}.zone .choices{grid-template-columns:repeat(4,minmax(0,1fr))}.zone .qtext{font-size:20px}}
+
 @keyframes drop{from{transform:translateY(-30%) scale(1.15);opacity:.4}}
 @keyframes blink{50%{box-shadow:inset 0 0 0 3px transparent}}
 @keyframes pop{from{transform:scale(.9);opacity:.2}}
@@ -141,3 +182,4 @@ th,td{padding:6px 4px;border-bottom:1px solid rgba(128,100,80,.3);text-align:rig
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:860px){.play,.sgrid,.teams{grid-template-columns:1fr}.modes{grid-template-columns:repeat(2,minmax(0,1fr))}.score{grid-template-columns:1fr 1fr}.round{grid-column:1/-1;order:-1}}
 @media(max-width:520px){.choices{grid-template-columns:1fr}.hero h1{font-size:34px}.field>span{min-width:0;width:100%}}
+#duel:not([hidden]) ~ #toast{top:50%;bottom:auto;transform:translate(-50%,-50%)}

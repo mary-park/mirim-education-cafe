@@ -28,8 +28,8 @@
     <div class="card">
       <h2>1. 방식</h2>
       <div class="opts" id="wayOpts">
-        <button aria-pressed="true" data-v="class">🖥 교실 모둠 대항</button>
-        <button disabled title="4단계에서 만들어요">📱 태블릿 1대1 (준비 중)</button>
+        <button data-v="class">🖥 교실 모둠 대항</button>
+        <button data-v="duel">📱 태블릿 1대1</button>
       </div>
       <h2>2. 판 고르기</h2>
       <div class="modes" id="modeOpts"></div>
@@ -37,10 +37,21 @@
       <div class="field"><span>판 수</span><div class="opts" id="bestOpts"></div></div>
     </div>
     <div class="card">
-      <h2>3. 모둠</h2>
-      <div class="field"><span>모둠 수</span><select id="groups"></select></div>
-      <div class="field"><span>돌 놓는 학생</span><select id="members"><option value="0">번호 안 보이기</option><option value="3">3명씩 돌아가기</option><option value="4">4명씩 돌아가기</option><option value="5">5명씩 돌아가기</option><option value="6">6명씩 돌아가기</option></select></div>
-      <label class="check"><input type="checkbox" id="reshuffle"> 판마다 모둠 다시 섞기</label>
+      <div id="classOpts">
+        <h2>3. 모둠</h2>
+        <div class="field"><span>모둠 수</span><select id="groups"></select></div>
+        <div class="field"><span>돌 놓는 학생</span><select id="members"><option value="0">번호 안 보이기</option><option value="3">3명씩 돌아가기</option><option value="4">4명씩 돌아가기</option><option value="5">5명씩 돌아가기</option><option value="6">6명씩 돌아가기</option></select></div>
+        <label class="check"><input type="checkbox" id="reshuffle"> 판마다 모둠 다시 섞기</label>
+        <label class="check" style="margin-top:8px"><input type="checkbox" id="big"> 큰 화면 (교실 TV·전자칠판용: 판과 글자를 크게)</label>
+      </div>
+      <div id="duelOpts" hidden>
+        <h2>3. 두 사람</h2>
+        <div class="field"><span>● 흑 (아래쪽)</span><input class="name" id="nameB" maxlength="8" placeholder="흑돌" autocomplete="off"></div>
+        <div class="field"><span>○ 백 (위쪽)</span><input class="name" id="nameW" maxlength="8" placeholder="백돌" autocomplete="off"></div>
+        <p class="note">이름은 저장하지 않아요. 태블릿을 책상에 눕혀 두고 마주 앉아요. 세로로 두면 판이 더 커요.</p>
+        <label class="check" style="margin-top:8px"><input type="checkbox" id="choiceOnly"> 객관식 문제만 내기 (자동 채점)</label>
+        <div class="field"><span>돌 놓기</span><div class="opts" id="tapOpts"></div></div>
+      </div>
       <h2 style="margin-top:16px">4. 시간</h2>
       <div class="field"><span>문제 제한 시간</span><div class="opts" id="qtOpts"></div></div>
       <div class="field"><span>돌 놓기 상의</span><div class="opts" id="ptOpts"></div></div>
@@ -84,12 +95,28 @@
         <label><input type="checkbox" id="threat2"> 위험 알림</label>
       </div>
       <div class="tools">
+        <button id="bigBtn">🔍 큰 화면</button>
         <button id="full">⛶ 전체 화면</button>
         <button id="quit">처음으로</button>
         <a class="back" href="../../" style="margin:0">☕ 카페로</a>
       </div>
     </aside>
   </div>
+</section>
+
+<!-- 3-2. 태블릿 1대1 (마주 보기) -->
+<section id="duel" hidden>
+  <div class="zone top" id="zoneW"></div>
+  <div class="dmid">
+    <div class="boardbox"><div class="board" id="dboard"></div></div>
+    <div class="dtools">
+      <button id="dUndo" title="되돌리기" aria-label="되돌리기">↶</button>
+      <button id="dPause" title="타이머 멈춤" aria-label="타이머 멈춤">⏸</button>
+      <button id="dFull" title="전체 화면" aria-label="전체 화면">⛶</button>
+      <button id="dQuit" title="처음으로" aria-label="처음으로">✕</button>
+    </div>
+  </div>
+  <div class="zone bottom" id="zoneB"></div>
 </section>
 
 <!-- 4. 최종 결과 -->
