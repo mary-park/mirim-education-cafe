@@ -1,4 +1,4 @@
-/* 퀴즈 야구 (A10) · qset.js — 문제 세트 연결: 골든벨 내 세트(eduCafe.goldenbell.sets.v1)·골든벨 예시 세트·편집기 세트(educafe.v1.*), #set= 공유 링크 */
+/* 홈런! 퀴즈 베이스볼 (A10) · qset.js — 문제 세트 연결: 골든벨 내 세트(eduCafe.goldenbell.sets.v1)·골든벨 예시 세트·편집기 세트(educafe.v1.*), #set= 공유 링크 */
 /* ---------- 문제 세트 연결 (0단계 편집기 형식) ---------- */
 const QSET = {
   SHARE_BASE: 'https://mary-park.github.io/mirim-education-cafe/games/baseball/#set=',

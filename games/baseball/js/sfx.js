@@ -1,4 +1,4 @@
-/* 퀴즈 야구 (A10) · sfx.js — 효과음 Web Audio 합성 (파일 없음) */
+/* 홈런! 퀴즈 베이스볼 (A10) · sfx.js — 효과음 Web Audio 합성 (파일 없음) */
 /* ---------- 효과음 (Web Audio 합성, 외부 파일 없음) ---------- */
 const SFX = {
   ctx:null, master:null, buf:null,

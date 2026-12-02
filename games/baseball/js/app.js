@@ -1,4 +1,4 @@
-/* 퀴즈 야구 (A10) · app.js — 설정 화면, 게임 상태 머신, 작전판 UI, 키보드 */
+/* 홈런! 퀴즈 베이스볼 (A10) · app.js — 설정 화면, 게임 상태 머신, 작전판 UI, 키보드 */
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COLORS = ['#ff4d5e','#2a7bff','#f2a900','#8a5cf6','#10b39a','#ff6fb5'];

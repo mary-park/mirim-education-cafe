@@ -1,5 +1,5 @@
-/* 퀴즈 야구 (A10) · logic.js — 확률 판정·시뮬레이션 (기획서 3·4장). 콘솔에서 simulate(10000) */
-/* ===== 퀴즈 야구 확률 로직 (A10 기획서 3·4장) ===== */
+/* 홈런! 퀴즈 베이스볼 (A10) · logic.js — 확률 판정·시뮬레이션 (기획서 3·4장). 콘솔에서 simulate(10000) */
+/* ===== 홈런! 퀴즈 베이스볼 확률 로직 (A10 기획서 3·4장) ===== */
 const ZONE_TYPE = z => z === 5 ? 'center' : [1,3,7,9].includes(z) ? 'corner' : 'edge';
 const RC = z => [Math.floor((z-1)/3), (z-1)%3];
 const PITCH_BASE = {

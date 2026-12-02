@@ -401,7 +401,7 @@
     },
     {
       "id": "baseball",
-      "name": "퀴즈 야구",
+      "name": "홈런! 퀴즈 베이스볼",
       "floor": "class",
       "status": "brewing",
       "cover": "assets/img/apps/baseball-cover.webp",
@@ -420,7 +420,7 @@
         "Web Audio"
       ],
       "testUrl": "games/baseball/",
-      "boxName": "퀴즈\n야구",
+      "boxName": "홈런!\n퀴즈 베이스볼",
       "guide": [
         {
           "title": "수업 전에 준비할 것 (5분)",
