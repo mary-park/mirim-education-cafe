@@ -155,7 +155,7 @@
       "id": "fishing",
       "name": "월척 낚시 퀴즈",
       "floor": "class",
-      "status": "brewing",
+      "status": "open",
       "color": "#0F5E8C",
       "accent": "#5FD3F3",
       "boxLine": "문제 맞히고 낚싯대 골라\n전설의 물고기 낚기",
@@ -235,7 +235,9 @@
             "**백업** · 브라우저 기록을 지우면 세트도 지워져요. 중요한 세트는 '엑셀용 복사'로 엑셀에 붙여 넣어 보관하세요."
           ]
         }
-      ]
+      ],
+      "url": "games/fishing/",
+      "released": "2026-12-02"
     },
     {
       "id": "gift",
