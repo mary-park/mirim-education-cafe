@@ -41,6 +41,7 @@ label{font-size:14px;color:var(--muted);display:block;margin-bottom:4px}
 .brand small{display:block;color:var(--muted);font-size:13px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
 .tabs button{border-radius:999px;padding:8px 16px}
+.guide-link{display:inline-flex;align-items:center;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);text-decoration:none;font-size:15px;box-shadow:0 2px 0 var(--line)}
 .tabs button.on{background:var(--wood);color:#fff;border-color:var(--wood-d);box-shadow:0 2px 0 var(--wood-d)}
 
 main{max-width:1180px;margin:0 auto;padding:24px}
@@ -303,6 +304,7 @@ body.playing .top{display:none}
     <button data-view="edit" class="on">① 문제 세트</button>
     <button data-view="setup">② 게임 준비</button>
     <button data-view="game" id="tabGame" hidden>③ 게임판</button>
+    <a class="guide-link" href="../../rulebook.html?id=goldenbell#guide">📖 사용 설명서</a>
     <button class="sound-btn" id="soundTop" title="소리 켜기/끄기">🔊</button>
   </nav>
 </header>
@@ -867,7 +869,7 @@ function startGame(){
   const qs=cfg.shuffle?shuffle(items.slice()):items.slice();
   const cnt=dealCounts(mixNow(),qs.length); const deck=[];
   ORDER.forEach(k=>{for(let i=0;i<cnt[k];i++)deck.push(k)}); shuffle(deck);
-  game={title:cur().title,cfg:{...cfg},counts:cnt,
+  game={title:cur().title,setId:cur().id,cfg:{...cfg},counts:cnt,
     cards:qs.map((x,i)=>Object.assign({q:x.q,a:x.a,r:deck[i],st:"closed",by:null},x.img?{img:x.img}:{},isMc(x)?{ch:x.ch,ci:x.ci}:{})),
     teams:Array.from({length:cfg.teams},(_,i)=>({name:teamName(i),color:TEAM_COLORS[i],emoji:TEAM_EMOJI[i],score:0})),
     turn:0,log:[],hist:[],done:false};
@@ -1084,7 +1086,7 @@ function showResult(silent){
     <div class="acts">${missedCards().length?`<button class="sun" id="mReview">📝 틀린 문제 복습 (${missedCards().length})</button>`:""}<button id="mBoard">판 다시 보기</button><button class="primary" id="mAgain">같은 세트로 한 판 더</button></div>`);
   $("#mBoard").onclick=()=>{closeModal();renderGame()};
   if($("#mReview"))$("#mReview").onclick=()=>openReview(0);
-  $("#mAgain").onclick=()=>{closeModal();startGame()};
+  $("#mAgain").onclick=()=>{closeModal();if(game.setId&&sets.some(s=>s.id===game.setId))curId=game.setId;startGame()};
 }
 $("#gUndo").onclick=()=>{if(!game.hist.length)return;const s=JSON.parse(game.hist.pop());Object.assign(game,s);delete game._origin;saveGame();renderGame();toast("한 단계 되돌렸어요")};
 $("#gEnd").onclick=async()=>{if(await ask("지금 점수로 게임을 끝낼까요?")){game.done=true;saveGame();renderGame();showResult()}};

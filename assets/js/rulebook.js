@@ -28,6 +28,14 @@ renderFooter();
         ${app.cover && app.status === "open" ? `<img class="cover-art" src="${escapeHtml(app.cover)}" alt="${escapeHtml(app.name)} 박스 그림">` : ""}
       </header>`;
 
+    // 사용 설명서: **굵게**만 허용하는 짧은 글
+    const richText = (t) => escapeHtml(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+    const guideHtml = (app.guide || []).length ? `
+      <section class="guide" id="guide">
+        <h2>📖 수업 전에 읽는 사용 설명서</h2>
+        <ol class="guide-list">${app.guide.map((g) => `<li class="guide-sec"><h3>${escapeHtml(g.title)}</h3><ul>${g.items.map((t) => `<li>${richText(t)}</li>`).join("")}</ul></li>`).join("")}</ol>
+      </section>` : "";
+
     if (app.status !== "open") {
       el.innerHTML = `${cover}
         <div class="rulebook-body">
@@ -38,7 +46,9 @@ renderFooter();
             ${isOwner() && app.testUrl ? `<a class="btn btn--primary" href="${escapeHtml(app.testUrl)}">사장님 테스트하기</a>` : ""}
             <a class="btn btn--ghost" href="index.html">다른 박스 둘러보기</a>
           </div>
+          ${isOwner() && guideHtml ? `<p class="guide-owner-note">사장님 모드에서만 보이는 미리보기예요. 정식 공개하면 모든 방문자에게 보여요.</p>${guideHtml}` : ""}
         </div>`;
+      if (location.hash === "#guide" && document.getElementById("guide")) document.getElementById("guide").scrollIntoView();
       return;
     }
 
@@ -63,7 +73,9 @@ renderFooter();
         </div>
         ${specs.length ? `<div class="box-back"><div class="box-back-title">박스 뒷면 정보</div><dl class="spec-grid">${specs.map(([icon, k, v]) => `<div class="spec"><span class="spec-icon">${ICONS[icon]}</span><div><dt>${k}</dt><dd>${escapeHtml(v)}</dd></div></div>`).join("")}</dl></div>` : ""}
         ${shots ? `<section><h2>앱 화면</h2><div class="shots">${shots}</div></section>` : ""}
+        ${guideHtml}
       </div>`;
+    if (location.hash === "#guide" && document.getElementById("guide")) document.getElementById("guide").scrollIntoView();
   } catch (e) {
     showError(el, "룰북을 불러오지 못했어요.");
     console.error(e);

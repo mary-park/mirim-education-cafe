@@ -157,7 +157,7 @@ window.GB_SAMPLES = [
     ]
   },
   {
-    id: "career", cat: "창체", title: "이 직업은 무엇일까? 진로 골든벨", when: "진로교육 · 진로 체험 주간", grade: "1~6학년", emoji: "🧑‍🚒",
+    id: "career", cat: "창체", title: "이 직업은 무엇일까? 진로 골든벨", when: "진로교육 · 진로 체험 주간", grade: "1~6학년", emoji: "🧑‍🚒", img: "img/career.webp",
     items: [
       ["아픈 동물을 진찰하고 치료하는 사람은?", "수의사"],
       ["도서관에서 책을 정리하고 빌려주며 독서를 돕는 사람은?", "사서"],
@@ -208,7 +208,7 @@ window.GB_SAMPLES = [
     ]
   },
   {
-    id: "science", cat: "계기교육", title: "과학의 날 골든벨", when: "4월 21일 과학의 날", grade: "3~6학년", emoji: "🚀",
+    id: "science", cat: "계기교육", title: "과학의 날 골든벨", when: "4월 21일 과학의 날", grade: "3~6학년", emoji: "🚀", img: "img/science.webp",
     items: [
       ["과학의 날은 몇 월 며칠일까요?", "4월 21일"],
       ["과학의 날은 1967년 무엇이 생긴 날을 기념할까요?", 1, ["과학기술처", "첫 인공위성", "국립과학관", "카이스트"]],
@@ -225,7 +225,7 @@ window.GB_SAMPLES = [
     ]
   },
   {
-    id: "gaecheon", cat: "계기교육", title: "개천절 골든벨", when: "10월 3일 개천절", grade: "3~6학년", emoji: "🐻",
+    id: "gaecheon", cat: "계기교육", title: "개천절 골든벨", when: "10월 3일 개천절", grade: "3~6학년", emoji: "🐻", img: "img/gaecheon.webp",
     items: [
       ["개천절은 몇 월 며칠일까요?", "10월 3일"],
       ["'개천(開天)'의 뜻은?", 1, ["하늘을 열다", "땅을 고르다", "강을 건너다", "나라를 지키다"]],
@@ -242,7 +242,7 @@ window.GB_SAMPLES = [
     ]
   },
   {
-    id: "liberation", cat: "계기교육", title: "광복절 골든벨", when: "8월 15일 광복절", grade: "4~6학년", emoji: "🌅",
+    id: "liberation", cat: "계기교육", title: "광복절 골든벨", when: "8월 15일 광복절", grade: "4~6학년", emoji: "🌅", img: "img/liberation.webp",
     items: [
       ["광복절은 몇 월 며칠일까요?", "8월 15일"],
       ["'광복'의 뜻은?", 1, ["빛을 되찾음", "새 나라를 세움", "전쟁에서 이김", "큰 잔치를 엶"]],
@@ -259,7 +259,7 @@ window.GB_SAMPLES = [
     ]
   },
   {
-    id: "christmas", cat: "계기교육", title: "크리스마스 골든벨", when: "12월 25일 크리스마스", grade: "1~6학년", emoji: "🎄",
+    id: "christmas", cat: "계기교육", title: "크리스마스 골든벨", when: "12월 25일 크리스마스", grade: "1~6학년", emoji: "🎄", img: "img/christmas.webp",
     items: [
       ["크리스마스는 몇 월 며칠일까요?", "12월 25일"],
       ["산타클로스 이야기의 바탕이 된 옛 성인은?", "성 니콜라스"],
@@ -276,7 +276,7 @@ window.GB_SAMPLES = [
     ]
   },
   {
-    id: "arbor", cat: "계기교육", title: "식목일 골든벨", when: "4월 5일 식목일", grade: "1~6학년", emoji: "🌳",
+    id: "arbor", cat: "계기교육", title: "식목일 골든벨", when: "4월 5일 식목일", grade: "1~6학년", emoji: "🌳", img: "img/arbor.webp",
     items: [
       ["식목일은 몇 월 며칠일까요?", "4월 5일"],
       ["나무가 광합성을 하며 내보내는 기체는?", 2, ["이산화탄소", "산소", "질소", "수소"]],
@@ -293,7 +293,7 @@ window.GB_SAMPLES = [
     ]
   },
   {
-    id: "water", cat: "계기교육", title: "세계 물의 날 골든벨", when: "3월 22일 세계 물의 날", grade: "3~6학년", emoji: "💧",
+    id: "water", cat: "계기교육", title: "세계 물의 날 골든벨", when: "3월 22일 세계 물의 날", grade: "3~6학년", emoji: "💧", img: "img/water.webp",
     items: [
       ["세계 물의 날은 몇 월 며칠일까요?", "3월 22일"],
       ["세계 물의 날을 정한 국제기구는?", 1, ["국제연합(UN)", "국제올림픽위원회", "세계보건기구", "국제축구연맹"]],
@@ -310,7 +310,7 @@ window.GB_SAMPLES = [
     ]
   },
   {
-    id: "children", cat: "계기교육", title: "어린이날 골든벨", when: "5월 5일 어린이날", grade: "1~6학년", emoji: "🎈",
+    id: "children", cat: "계기교육", title: "어린이날 골든벨", when: "5월 5일 어린이날", grade: "1~6학년", emoji: "🎈", img: "img/children.webp",
     items: [
       ["어린이날은 몇 월 며칠일까요?", "5월 5일"],
       ["어린이날을 만드는 데 앞장선 사람은?", "방정환"],
@@ -327,7 +327,7 @@ window.GB_SAMPLES = [
     ]
   },
   {
-    id: "family", cat: "계기교육", title: "가정의 달 골든벨", when: "5월 어버이날 · 스승의 날", grade: "1~6학년", emoji: "💐",
+    id: "family", cat: "계기교육", title: "가정의 달 골든벨", when: "5월 어버이날 · 스승의 날", grade: "1~6학년", emoji: "💐", img: "img/family.webp",
     items: [
       ["어버이날은 몇 월 며칠일까요?", "5월 8일"],
       ["어버이날에 부모님께 달아 드리는 꽃은?", "카네이션"],
@@ -344,7 +344,7 @@ window.GB_SAMPLES = [
     ]
   },
   {
-    id: "constitution", cat: "계기교육", title: "제헌절 골든벨", when: "7월 17일 제헌절", grade: "5~6학년", emoji: "⚖️",
+    id: "constitution", cat: "계기교육", title: "제헌절 골든벨", when: "7월 17일 제헌절", grade: "5~6학년", emoji: "⚖️", img: "img/constitution.webp",
     items: [
       ["제헌절은 몇 월 며칠일까요?", "7월 17일"],
       ["제헌절은 무엇을 만들어 널리 알린 날일까요?", "헌법"],
@@ -361,7 +361,7 @@ window.GB_SAMPLES = [
     ]
   },
   {
-    id: "books", cat: "계기교육", title: "세계 책의 날 골든벨", when: "4월 23일 세계 책의 날", grade: "3~6학년", emoji: "📚",
+    id: "books", cat: "계기교육", title: "세계 책의 날 골든벨", when: "4월 23일 세계 책의 날", grade: "3~6학년", emoji: "📚", img: "img/books.webp",
     items: [
       ["세계 책의 날(세계 책과 저작권의 날)은 몇 월 며칠일까요?", "4월 23일"],
       ["세계 책의 날을 정한 국제기구는?", 2, ["유니세프", "유네스코", "세계보건기구", "국제연합 식량농업기구"]],
