@@ -20,7 +20,7 @@ const SAMPLE = {title:'예시 세트 · 교과 혼합 24문항', items:[
 const PKEYS = Object.keys(PITCHES);
 
 /* ---------- 설정 ---------- */
-let cfg = {teams:4, rounds:2, chances:3, time:30, pitchSel:true, bars:true, speed:1, sound:true, volume:.7, source:'sample', savedId:'', names:DEF_NAMES.slice()};
+let cfg = {teams:4, rounds:2, chances:3, time:30, pitchSel:true, bars:true, speed:1, sound:true, pass:true, volume:.7, source:'sample', savedId:'', names:DEF_NAMES.slice()};
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('educafe.baseball.cfg') || '{}')); } catch(e){}
 const saveCfg = () => { try { localStorage.setItem('educafe.baseball.cfg', JSON.stringify(cfg)); } catch(e){} };
 const SEGS = {
@@ -32,6 +32,7 @@ const SEGS = {
   segBars:['bars',[[true,'켜기'],[false,'끄기']]],
   segSpeed:['speed',[[1,'보통'],[0.5,'빠르게']]],
   segSound:['sound',[[true,'켜기'],[false,'끄기']]],
+  segPass:['pass',[[true,'다른 팀에게 기회'],[false,'바로 다음 팀으로']]],
   segSource:['source',[['sample','예시 세트'],['saved','내 세트·골든벨 세트'],['paste','표 붙여넣기'],['link','공유 링크']]]
 };
 let linkSet = null, linkErr = '';
@@ -114,40 +115,68 @@ function buildOrder(ids){
 }
 function nextQ(){ if (!G.deck.length) G.deck = shuffle(G.items); return G.deck.pop(); }
 const mode = () => G.derby ? 'bat' : G.modes[G.round];
-const team = () => G.teams[G.order[G.turn]];
+const actor = () => G.cur && G.cur.actor != null && G.state !== 'roundIntro' ? G.cur.actor : G.order[G.turn];  // 지금 도전 중인 팀 (기회를 받은 팀 포함)
+const team = () => G.teams[actor()];
+function castFor(i){
+  const me = G.teams[i], op = G.teams[(i+1) % G.teams.length];  // 상대 = 다음 팀
+  mode()==='pitch' ? S3.setCast(op.color, me.color, op.emb, me.emb) : S3.setCast(me.color, op.color, me.emb, op.emb);
+}
 
 function go(st){
   G.state = st; clearInterval(timerId);
   if (st === 'roundIntro' || st === 'question'){
     S3.reset(); hideCut();
-    const i = G.order[G.turn], me = G.teams[i], op = G.teams[(i+1) % G.teams.length];  // 상대 = 다음 팀
-    mode()==='pitch' ? S3.setCast(op.color, me.color, op.emb, me.emb) : S3.setCast(me.color, op.color, me.emb, op.emb);
+    castFor(G.order[G.turn]);
     S3.showZone && S3.showZone(false);
   }
   if (st === 'miss') setTimeout(()=>SFX.groan(), 100);
   if (st === 'question'){
-    const it = nextQ(); G.cur = {item:it, opts: it.w && it.w.length ? shuffle([it.a, ...it.w]) : null, zone:null, pitch:cfg.pitchSel ? null : 'none', answered:false};
+    const it = nextQ(); G.cur = {item:it, opts: it.w && it.w.length ? shuffle([it.a, ...it.w]) : null, zone:null, pitch:cfg.pitchSel ? null : 'none', answered:false, actor:G.order[G.turn], tried:[G.order[G.turn]], elim:[]};
     if (mode()==='bat') G.cur.forecast = PKEYS[Math.floor(Math.random()*4)];
     if (cfg.time) startTimer();
   }
-  if (st === 'choose'){ S3.toAim && S3.toAim(); setTimeout(() => { S3.showZone ? S3.showZone(G.state === 'choose' || G.state === 'anim') : $('zone').classList.remove('hide'); fitChoose(); }, 650); }
+  if (st === 'choose'){ if (G.cur.actor !== G.order[G.turn]) castFor(G.cur.actor); S3.toAim && S3.toAim(); setTimeout(() => { S3.showZone ? S3.showZone(G.state === 'choose' || G.state === 'anim') : $('zone').classList.remove('hide'); fitChoose(); }, 650); }
   render();
 }
 function startTimer(){
   G.cur.left = cfg.time;
   timerId = setInterval(() => {
     G.cur.left--; const t = $('tbar'); if (t) t.style.width = (G.cur.left/cfg.time*100)+'%';
-    if (G.cur.left <= 0){ clearInterval(timerId); G.cur.opts ? answer(null) : go('reveal'); }
+    if (G.cur.left <= 0){ clearInterval(timerId); if (G.cur.opts) answer(null); else { SFX.ding(false); const t = $('tbar'); if (t) t.parentNode.outerHTML = '<p class="small" style="color:#ffd23f;margin:0">⏰ 시간 끝! 맞혔는지 골라 주세요.</p>'; } }
   }, 1000);
 }
 function answer(choice){
   if (G.state !== 'question' || G.cur.answered) return;
   G.cur.answered = true; clearInterval(timerId);
   const ok = choice === G.cur.item.a; G.cur.choice = choice; SFX.ding(ok);
+  if (!ok && choice != null) G.cur.elim.push(choice);
+  G.cur.showRight = ok || !canPass();
   render();
-  setTimeout(() => go(ok ? 'choose' : 'miss'), 900*cfg.speed);
+  setTimeout(() => ok ? go('choose') : wrong(), 900*cfg.speed);
 }
-function judge(ok){ SFX.ding(ok); go(ok ? 'choose' : 'miss'); }
+function judge(ok){ SFX.ding(ok); ok ? go('choose') : wrong(); }
+/* 틀렸을 때: 아직 도전하지 않은 팀에게 기회 (골든벨 퀴즈와 같은 방식) */
+function passLeft(){ return G.derby ? [] : G.teams.map((_,j)=>j).filter(j => !G.cur.tried.includes(j)); }
+function canPass(){
+  if (!cfg.pass || G.teams.length < 2 || !passLeft().length) return false;
+  return !G.cur.opts || G.cur.opts.filter(o => !G.cur.elim.includes(o)).length >= 2;
+}
+function wrong(){ canPass() ? go('steal') : go('miss'); }
+function giveChance(j){
+  if (G.state !== 'steal') return;
+  G.cur.actor = j; G.cur.tried.push(j); G.cur.answered = false; G.cur.choice = null; G.cur.showRight = false;
+  G.state = 'question'; SFX.crowd(.25, 1); if (cfg.time) startTimer(); render();
+}
+function randomChance(){
+  if (G.state !== 'steal' || G.cur.rolling) return;
+  const left = passLeft(), pick = left[Math.floor(Math.random()*left.length)], btns = [...document.querySelectorAll('[data-give]')];
+  G.cur.rolling = true; let k = 0, n = btns.length*4 + left.indexOf(pick);
+  const step = () => {
+    btns.forEach((b,i) => b.classList.toggle('roll', i === k % btns.length)); SFX.ding && SFX.tone && SFX.ok() && SFX.tone(SFX.ctx.currentTime, .05, 'square', 660, 0, .05);
+    if (k++ < n) setTimeout(step, 50 + k*7); else setTimeout(() => { G.cur.rolling = false; giveChance(pick); }, 400);
+  };
+  step();
+}
 function advance(){
   if (G.state === 'roundIntro'){ SFX.crowd(.3, 1.4); S3.cheer(.6); return go('question'); }
   if (G.state === 'miss' || G.state === 'result'){
@@ -216,7 +245,7 @@ function hideCut(){ const b = $('cutBand'); b.getAnimations().forEach(a=>a.cance
 function show(id){ ['setup','game','end'].forEach(s => $(s).classList.toggle('hide', s!==id)); }
 function renderBoard(){
   $('rdLabel').textContent = G.derby ? '홈런 더비' : `${Math.floor(G.round/2)+1}이닝 ${mode()==='pitch'?'수비 · 투수':'공격 · 타자'}`;
-  $('teams').innerHTML = G.teams.map((t,i) => `<div class="tm ${G.order[G.turn]===i && G.state!=='roundIntro'?'on':''}">
+  $('teams').innerHTML = G.teams.map((t,i) => `<div class="tm ${actor()===i && G.state!=='roundIntro'?'on':''}">
     <img class="emb" src="${t.emb}" alt=""><span class="nm">${esc(t.name)}</span><span class="sc">${t.score}</span>
     <button type="button" data-adj="${i}" data-d="-1" aria-label="${esc(t.name)} 1점 빼기">−</button><button type="button" data-adj="${i}" data-d="1" aria-label="${esc(t.name)} 1점 더하기">+</button></div>`).join('');
 }
@@ -255,10 +284,15 @@ function render(){
   if (G.state === 'question'){
     const tm = cfg.time ? `<div class="timer"><i id="tbar" style="width:${c.left/cfg.time*100}%"></i></div>` : '';
     const body = c.opts
-      ? `<div class="opts">${c.opts.map((o,i)=>{ const cls = c.answered ? (o===c.item.a?'right':o===c.choice?'wrong':'') : ''; return `<button type="button" data-opt="${i}" class="${cls}"><b>${i+1}</b>${esc(o)}</button>`; }).join('')}</div>`
-      : `<button type="button" data-act="reveal">정답 보기</button>`;
+      ? `<div class="opts">${c.opts.map((o,i)=>{ const out = c.elim.includes(o) && o !== c.choice; const cls = out ? 'out' : c.answered ? (o===c.item.a && c.showRight?'right':o===c.choice?'wrong':'') : ''; return `<button type="button" data-opt="${i}" class="${cls}" ${out?'disabled':''}><b>${i+1}</b>${esc(o)}</button>`; }).join('')}</div><button type="button" data-act="none" ${c.answered?'disabled':''}>⏭ 아무도 못 맞혔어요</button>`
+      : `<div class="row"><button class="btn-main" data-act="ok" type="button">⭕ 맞혔어요</button><button type="button" data-act="ng">❌ 틀렸어요</button></div>`;
     const hint = c.item.hint ? `<details><summary>힌트</summary>${esc(c.item.hint)}</details>` : '';
-    P.innerHTML = who + tm + qBlock + body + hint; return;
+    const chance = c.tried.length > 1 ? '<span class="chance">기회 도전!</span>' : '';
+    P.innerHTML = who.replace('</div>', chance + '</div>') + tm + qBlock + body + hint; return;
+  }
+  if (G.state === 'steal'){
+    const left = passLeft(), done = c.tried.map(j => esc(G.teams[j].name)).join(', ');
+    P.innerHTML = who + `<h2>아쉬워요!</h2><p style="margin:0">어떤 팀에게 기회를 줄까요?</p><div class="give">${left.map(j => `<button type="button" data-give="${j}" style="--tc:${G.teams[j].color}"><img class="emb" src="${G.teams[j].emb}" alt="">${esc(G.teams[j].name)}</button>`).join('')}</div><div class="row"><button class="btn-main" data-act="rand" type="button">🎲 랜덤으로 뽑기</button><button type="button" data-act="skip">기회 없이 정답 공개</button></div><p class="small" style="color:#b9c2e6;margin:0">이미 도전한 팀: ${done}</p>`; return;
   }
   if (G.state === 'reveal'){
     P.innerHTML = who + qBlock + `<div class="ans">정답: <b>${esc(c.item.a)}</b></div><div class="row"><button class="btn-main" data-act="ok" type="button">맞혔어요</button><button type="button" data-act="ng">틀렸어요</button></div>`; return;
@@ -268,7 +302,7 @@ function render(){
   }
   if (G.state === 'choose' || G.state === 'anim'){
     const pitchCards = m==='pitch' && cfg.pitchSel ? `<div class="jua" style="font-size:20px">구종</div><div class="pitches">${PKEYS.map((k,i)=>`<button type="button" class="pc" data-p="${k}" aria-pressed="${c.pitch===k}">${mini(PITCHES[k].good)}<span><strong>${'ASDF'[i]} · ${PITCHES[k].name}</strong><span>${PITCHES[k].desc}</span></span></button>`).join('')}</div>` : '';
-    const guide = m==='pitch' ? '정답! 스트라이크 존에서 던질 칸을 고르세요.' : '정답! 투수의 말을 보고 공이 올 칸을 노리세요. 노란 칸이 그 구종이 잘 들어가는 줄이에요.';
+    const guide = `<span class="ansline">⭕ 정답: <b>${esc(c.item.a)}</b></span>` + (m==='pitch' ? '스트라이크 존에서 던질 칸을 고르세요.' : '투수의 말을 보고 공이 올 칸을 노리세요. 노란 칸이 그 구종이 잘 들어가는 줄이에요.');
     const ready = c.zone && (m==='bat' || c.pitch);
     P.innerHTML = who + `<p style="margin:0">${guide}</p>` + pitchCards + barsHTML() +
       `<button class="btn-main" data-act="play" type="button" ${ready && G.state==='choose'?'':'disabled'}>${m==='pitch'?'던지기!':'치기!'}</button>` +
@@ -310,8 +344,9 @@ $('zone').addEventListener('click', e => { const b = e.target.closest('[data-z]'
 $('panel').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.opt != null) return answer(G.cur.opts[+b.dataset.opt]);
+  if (b.dataset.give != null) return giveChance(+b.dataset.give);
   if (b.dataset.p && G.state==='choose'){ G.cur.pitch = b.dataset.p; return render(); }
-  ({next:advance, reveal:()=>go('reveal'), ok:()=>judge(true), ng:()=>judge(false), play})[b.dataset.act]?.();
+  ({next:advance, reveal:()=>go('reveal'), ok:()=>{ if (G.state==='question'){ clearInterval(timerId); judge(true); } else judge(true); }, ng:()=>{ clearInterval(timerId); judge(false); }, none:()=>{ if (G.state==='question' && !G.cur.answered){ clearInterval(timerId); SFX.ding(false); go('miss'); } }, rand:randomChance, skip:()=>go('miss'), play})[b.dataset.act]?.();
 });
 const NUMPAD = {Numpad7:1,Numpad8:2,Numpad9:3,Numpad4:4,Numpad5:5,Numpad6:6,Numpad1:7,Numpad2:8,Numpad3:9};
 document.addEventListener('keydown', e => {

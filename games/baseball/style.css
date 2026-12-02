@@ -84,6 +84,13 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px}
 .opts button b{font-family:"Black Han Sans";color:var(--yel);margin-right:6px;font-weight:400}
 .panel .opts button.right{background:#22a565;border-color:#22a565}
 .panel .opts button.wrong{background:#9b2638;border-color:#9b2638}
+.panel .opts button.out{opacity:.35;text-decoration:line-through}
+.chance{margin-left:auto;font-family:Jua;font-size:16px;background:var(--yel);color:var(--navy);border-radius:999px;padding:2px 12px}
+.give{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.panel .give button{display:flex;align-items:center;gap:8px;font-family:Jua;font-size:19px;background:color-mix(in srgb,var(--tc) 35%,transparent);border-color:var(--tc)}
+.panel .give button .emb{width:34px;height:34px}
+.panel .give button.roll{background:var(--tc);transform:scale(1.05);box-shadow:0 0 0 3px #fff}
+.ansline{display:block;font-family:Jua;font-size:19px;color:#7ee08a;margin-bottom:4px}
 .ans{font-size:22px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.08)}
 .pitches{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pc{text-align:left;padding:8px 10px!important;display:grid;grid-template-columns:42px 1fr;gap:8px;align-items:center}
