@@ -139,7 +139,7 @@ function boxNameStyle(name) {
 
 // 선반 위 보드게임 박스 한 개
 function boxHtml(app, index) {
-  const heights = [164, 150, 172, 156, 144];
+  const heights = [164, 156, 172, 160, 166];
   const h = heights[index % heights.length];
   const status = app.status || "sealed";
   const tag = (isNew(app) ? "NEW · " : "") + (STATUS_LABEL[status] || "");

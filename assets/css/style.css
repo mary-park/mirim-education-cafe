@@ -118,9 +118,9 @@ svg .fill { fill: currentColor; stroke: none; }
 .box:hover { transform: translateY(-8px); color: #fff; }
 .box.has-cover { overflow: hidden; justify-content: flex-end; }
 .box-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
-.box.has-cover::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 62%; background: linear-gradient(transparent, rgba(20, 14, 10, 0.88)); z-index: 0; }
+.box.has-cover::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 62%; background: linear-gradient(transparent, rgba(20, 14, 10, 0.88)); background: linear-gradient(transparent, color-mix(in srgb, var(--box-color) 78%, #000 22%) 70%); z-index: 0; }
 .box.has-cover > span { position: relative; z-index: 1; }
-.box.has-cover .box-tag { align-self: flex-start; background: rgba(20, 14, 10, 0.82); border-radius: 4px; padding: 2px 6px; margin-bottom: auto; }
+.box.has-cover .box-tag { align-self: flex-start; background: color-mix(in srgb, var(--box-color) 55%, #000 45%); border-radius: 4px; padding: 2px 6px; margin-bottom: auto; }
 .box.has-cover::before { z-index: 1; }
 .box-tag { font-size: 11px; font-weight: 700; color: var(--box-accent, var(--yellow)); letter-spacing: 0.02em; }
 .box-name { font-family: var(--font-title); font-size: 24px; line-height: 1.15; word-break: keep-all; overflow-wrap: anywhere; }
@@ -129,7 +129,7 @@ svg .fill { fill: currentColor; stroke: none; }
 .box:not(.box--sealed) { overflow: hidden; }
 .box .box-more, .box.has-cover > .box-more {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
-  background: #1d140e; color: #fff;
+  background: color-mix(in srgb, var(--box-color) 70%, #000 30%); color: #fff;
   font-size: 12px; line-height: 1.5; padding: 10px 12px 12px; max-height: 100%; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere;
   border-top: 4px solid var(--box-accent, var(--yellow));
   transform: translateY(101%); transition: transform 0.35s ease; pointer-events: none;
