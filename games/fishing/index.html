@@ -51,6 +51,8 @@ main{max-width:1180px;margin:0 auto;padding:24px}
 .spacer{flex:1}
 .hint{font-size:14px;color:var(--muted)}
 .banner{background:#FFF3D6;border:1px solid #F0D48E;border-radius:14px;padding:14px 16px;margin-bottom:18px}
+.resume-banner{border:2px dashed #E0B24E;font-size:17px}
+.resume-banner #resumeGo{font-size:16px;padding:9px 16px}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:12px;z-index:99;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
 
@@ -545,6 +547,16 @@ table.fishes .em img.fi{width:30px;height:26px;margin-right:2px}
 </header>
 
 <main>
+  <!-- 새로고침 뒤 이어 하기 -->
+  <div class="banner resume-banner" id="resumeBanner" hidden>
+    <div class="row">
+      <div>⏸ <b>하던 낚시가 있어요</b> · <span id="resumeInfo"></span></div>
+      <span class="spacer"></span>
+      <button class="small" id="resumeDiscard">버리고 새로 시작</button>
+      <button class="small primary" id="resumeGo">▶ 이어 하기</button>
+    </div>
+  </div>
+
   <!-- shared-link banner -->
   <div class="banner" id="sharedBanner" hidden>
     <div class="row">
@@ -818,6 +830,7 @@ function show(view){
   document.body.classList.toggle("playing",view==="game");
   if(view==="setup") renderSetup();
   if(view==="edit") renderEdit();
+  updResume();
   window.scrollTo(0,0);
 }
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>show(b.dataset.view));
@@ -1146,6 +1159,18 @@ $("#startGame").onclick=async()=>{
   startGame();
 };
 function saveGame(){save(KEY_GAME,game)}
+/* 새로고침 뒤 이어 하기: 끝나지 않은 게임이 있으면 게임판 밖 화면 위쪽에 안내 */
+function updResume(){
+  const b=$("#resumeBanner"); if(!b)return;
+  const on=!!(game&&!game.done)&&$("#view-game").hidden;
+  b.hidden=!on; if(!on)return;
+  const top=game.teams.slice().sort((x,y)=>y.score-x.score)[0];
+  $("#resumeInfo").textContent=`${game.title||"문제 세트"} · ${Math.min(game.qi,game.qs.length)+"/"+game.qs.length+"문제"} · ${game.teams.length}팀 · 1등 ${top.name} ${top.score}점`;
+}
+$("#resumeGo").onclick=()=>{$("#tabGame").hidden=false;show("game")};
+$("#resumeDiscard").onclick=async()=>{if(!await ask("하던 낚시를 버릴까요? 점수와 진행 기록이 지워져요."))return;game=null;try{localStorage.removeItem(KEY_GAME)}catch(e){}$("#tabGame").hidden=true;updResume();toast("하던 낚시를 지웠어요")};
+/* 전체 화면 버튼 글자: 켜져 있으면 '끄기' */
+document.addEventListener("fullscreenchange",()=>{$("#gFull").textContent=document.fullscreenElement?"⛶ 전체 화면 끄기":"⛶ 전체 화면"});
 function snapshot(){return JSON.stringify({qi:game.qi,teams:game.teams,turn:game.turn,log:game.log,done:game.done,last:game.last,missed:game.missed||[]})}
 function pushHist(){game.hist.push(snapshot());if(game.hist.length>60)game.hist.shift()}
 const FIMG={"헌 장화":"boot","빈 깡통":"can","미역 한 줄기":"seaweed","붕어":"crucian","고등어":"mackerel","꽁치":"saury","열대어":"clownfish","복어":"puffer","대하":"prawn","오징어":"squid","문어":"octopus","꽃게":"crab","바닷가재":"lobster","상어":"shark","돌고래":"dolphin","바다거북":"turtle","고래":"whale","황금 잉어":"goldkoi"};
@@ -1475,7 +1500,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#overlay").hidd
 /* ---------- 시작 ---------- */
 const saved=load(KEY_GAME,null);
 if(saved&&saved.qs&&!saved.done){game=saved;game.hist=game.hist||[];$("#tabGame").hidden=false}
-renderEdit(); checkHash();
+renderEdit(); checkHash(); updResume();
 window.__fq={get game(){return game},roll,RODS,RAR,rodEV};
 })();
 </script>
