@@ -68,7 +68,7 @@ renderFooter();
       <div class="rulebook-body">
         ${app.summary ? `<section><h2>어떤 앱인가요?</h2><p>${escapeHtml(app.summary)}</p></section>` : ""}
         <div class="rulebook-actions">
-          ${app.url ? `<a class="btn btn--primary" href="${escapeHtml(app.url)}" target="_blank" rel="noopener">플레이하기</a>` : ""}
+          ${app.url ? `<a class="btn btn--primary" href="${escapeHtml(app.url)}"${/^https?:/i.test(app.url) ? ' target="_blank" rel="noopener"' : ""}>플레이하기</a>` : ""}
           ${(app.links || []).map((l) => `<a class="btn btn--ghost" href="${escapeHtml(l.url)}" target="_blank" rel="noopener">${escapeHtml(l.label)}</a>`).join("")}
         </div>
         ${specs.length ? `<div class="box-back"><div class="box-back-title">박스 뒷면 정보</div><dl class="spec-grid">${specs.map(([icon, k, v]) => `<div class="spec"><span class="spec-icon">${ICONS[icon]}</span><div><dt>${k}</dt><dd>${escapeHtml(v)}</dd></div></div>`).join("")}</dl></div>` : ""}
