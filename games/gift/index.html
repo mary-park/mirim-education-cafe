@@ -78,6 +78,10 @@ textarea{min-height:150px;font-size:15px;resize:vertical}
 .how div{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;font-size:15px}
 .how b{display:block;font-family:Jua,sans-serif;font-weight:400;font-size:20px;color:var(--wood)}
 .start{display:flex;justify-content:center;margin-top:24px}
+.resume{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin-top:22px;padding:14px 18px;border-radius:16px;background:#FFF3D6;border:2px dashed #E0B24E;font-weight:700}
+.resume .btn{font-size:17px;padding:10px 18px}
+#undoBtn:disabled{opacity:.4;cursor:not-allowed}
+.stage-undo{position:fixed;left:20px;top:20px;z-index:60;font:inherit;font-size:15px;font-weight:700;padding:8px 14px;border-radius:999px;border:2px solid rgba(255,244,224,.5);background:rgba(0,0,0,.25);color:#FFF4E0;cursor:pointer}
 .start .btn{font-size:24px;padding:16px 48px;font-family:Jua,sans-serif;font-weight:400}
 /* 게임 화면 */
 .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
@@ -118,7 +122,7 @@ textarea{min-height:150px;font-size:15px;resize:vertical}
 .toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:var(--wood-d);color:var(--bg);font-family:Jua,sans-serif;font-size:clamp(30px,5vw,56px);padding:14px 36px;border-radius:24px;z-index:60;animation:pop .4s}
 /* 선물 무대 */
 .overlay{position:fixed;inset:0;z-index:50;background:rgba(40,24,12,.94);display:grid;place-items:center;padding:16px;overflow:auto}
-.stage{width:min(100%,900px);text-align:center;color:#FFF4E0}
+.stage{position:relative;width:min(100%,900px);text-align:center;color:#FFF4E0}
 .stage .say{font-family:Jua,sans-serif;font-size:clamp(34px,6vw,64px);color:var(--honey);text-shadow:0 4px 0 #6B3F1D;animation:pop .5s}
 .stage .who{font-size:20px;margin:6px 0 0;font-weight:700}
 @keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.1);opacity:1}}
@@ -229,6 +233,7 @@ textarea{min-height:150px;font-size:15px;resize:vertical}
     <div><b>③ 갖기 or 주기</b>열기 전에 우리 팀이 가질지, 다른 팀에게 줄지 골라요.</div>
     <div><b>④ 열어 보기</b>쿠키 +10부터 보석 +50, 폭탄 −30, 특수 선물까지! 점수를 쌓아요.</div>
   </div>
+  <div class="resume hidden" id="resumeBox"><span id="resumeInfo"></span><button class="btn honey" id="resumeBtn">▶ 이어 하기</button><button class="btn ghost" id="discardBtn">버리고 새로 시작</button></div>
   <div class="start"><button class="btn honey" id="startBtn">🎁 게임 시작</button></div>
 </section>
 
@@ -237,6 +242,7 @@ textarea{min-height:150px;font-size:15px;resize:vertical}
   <div class="top">
     <h1>이번에는 선물입니다!</h1>
     <span class="prog" id="prog"></span>
+    <button class="icon" id="undoBtn" title="방금 문제를 시작하기 전으로 되돌려요">↶ 되돌리기</button>
     <button class="icon" id="sndBtn" aria-label="소리 켜기/끄기">🔊</button>
     <button class="icon" id="fsBtn">⛶ 전체 화면</button>
     <button class="icon" id="endBtn">게임 끝내기</button>
@@ -308,7 +314,7 @@ const SAMPLES=(Array.isArray(window.GB_SAMPLES)&&window.GB_SAMPLES.length)?windo
 const sampleItems=sm=>sm.items.map(r=>typeof r[1]==='number'?{q:r[0],ch:r[2].slice(),ci:r[1]-1,a:r[2][r[1]-1]}:{q:r[0],a:r[1]});
 
 /* 저장: 문제 세트는 골든벨 퀴즈와 같은 키를 씀 */
-const KEY_SETS='eduCafe.goldenbell.sets.v1', KEY_CFG='eduCafe.gift.cfg.v1', KEY_SOUND='eduCafe.gift.sound';
+const KEY_SETS='eduCafe.goldenbell.sets.v1', KEY_CFG='eduCafe.gift.cfg.v1', KEY_SOUND='eduCafe.gift.sound', KEY_GAME='eduCafe.gift.game.v1';
 function load(k,fb){try{const v=localStorage.getItem(k);return v?JSON.parse(v):fb}catch(e){return fb}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
 const mySets=()=>{const s=load(KEY_SETS,[]);return Array.isArray(s)?s.filter(x=>x&&Array.isArray(x.items)):[]};
@@ -463,10 +469,44 @@ function startGame(){
   const qs=(opts.shuffle?shuffle(loaded):loaded.slice()).map(x=>Object.assign({},x,{_opts:x.opts?(x.shuffleOpts?shuffle(x.opts):x.opts.slice()):null}));
   G={opts,qs,
      teams:Array.from({length:cfg.teamN},(_,i)=>({n:(cfg.names[i]||DEF_NAMES[i]).trim()||DEF_NAMES[i],c:COLORS[i],s:0})),
-     qi:0,cur:0,tries:0,phase:'q',box:null,giftKey:null,rec:null};
+     qi:0,cur:0,tries:0,phase:'q',box:null,giftKey:null,rec:null,hist:[],qDone:false};
+  checkpoint();
   show('game');renderBoard();renderQ();
 }
 function show(id){['setup','game','result'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id));$('#cafebar').classList.toggle('hidden',id==='game');window.scrollTo(0,0)}
+
+/* ---------- 되돌리기 · 이어 하기 ----------
+   문제를 시작할 때마다(그리고 점수를 손으로 고칠 때) 그 순간을 기록해 두고,
+   되돌리기는 '이번 문제를 시작하기 전' → 한 번 더 누르면 '그 앞 문제' 순서로 돌아가요. */
+function snap(){return {qi:G.qi,cur:G.cur,scores:G.teams.map(t=>t.s)}}
+const sameSnap=(a,b)=>a&&b&&a.qi===b.qi&&a.cur===b.cur&&a.scores.join()===b.scores.join();
+function saveGame(){if(G)save(KEY_GAME,G)}
+function checkpoint(){const s=snap();if(!sameSnap(G.hist[G.hist.length-1],s)){G.hist.push(s);if(G.hist.length>80)G.hist.shift()}saveGame();updUndo()}
+function updUndo(){const b=$('#undoBtn');if(b)b.disabled=!G||!G.hist.length||(G.hist.length===1&&sameSnap(G.hist[0],snap())&&G.phase==='q')}
+function undo(){
+  if(!G||!G.hist.length)return;
+  stopTimer();
+  let t=G.hist[G.hist.length-1];
+  if(sameSnap(t,snap())&&G.phase==='q'&&G.hist.length>1){G.hist.pop();t=G.hist[G.hist.length-1]}
+  G.qi=t.qi;G.cur=t.cur;G.teams.forEach((tm,i)=>tm.s=t.scores[i]??tm.s);G.tries=0;G.qDone=false;G.box=null;G.giftKey=null;G.rec=null;
+  $('#overlay').classList.add('hidden');
+  renderBoard();renderQ();saveGame();updUndo();toast('↶ 되돌렸어요');
+}
+function finishQ(){G.qDone=true;saveGame();updUndo()}
+function resumeGame(){
+  const g=load(KEY_GAME,null);if(!g||!g.qs||!g.qs.length)return;
+  G=Object.assign({hist:[],qDone:false},g);G.phase='q';
+  show('game');
+  if(G.qDone)nextQ();else{renderBoard();renderQ()}
+  updUndo();toast('▶ 이어서 시작해요');
+}
+function showResume(){
+  const g=load(KEY_GAME,null),box=$('#resumeBox');
+  if(!g||!g.qs||!g.qs.length){box.classList.add('hidden');return}
+  const lead=g.teams.slice().sort((a,b)=>b.s-a.s)[0];
+  $('#resumeInfo').textContent=`진행 중인 게임이 있어요 · 문제 ${Math.min(g.qi+1,g.qs.length)}/${g.qs.length} · 1등 ${lead.n} ${lead.s}점`;
+  box.classList.remove('hidden');
+}
 
 function renderBoard(){
   $('#board').innerHTML=G.teams.map((t,i)=>`<div class="team ${i===G.cur?'cur':''}" data-i="${i}" style="--tc:${t.c}" title="클릭하면 이 팀 차례로 바꿔요">
@@ -478,8 +518,8 @@ function renderBoard(){
 $('#board').addEventListener('click',e=>{
   const card=e.target.closest('.team');if(!card)return;const i=+card.dataset.i;
   const adj=e.target.closest('[data-d]');
-  if(adj){addScore(i,+adj.dataset.d);return}
-  if(G.phase==='q'&&G.tries===0){G.cur=i;renderBoard();renderQ(true)}
+  if(adj){checkpoint();addScore(i,+adj.dataset.d);checkpoint();return}
+  if(G.phase==='q'&&G.tries===0){G.cur=i;renderBoard();renderQ(true);if(G.hist.length){G.hist[G.hist.length-1].cur=i}saveGame();updUndo()}
 });
 function floatAt(i,txt,good){
   const el=$(`.team[data-i="${i}"]`);if(!el)return;el.classList.remove('pulse');void el.offsetWidth;el.classList.add('pulse');
@@ -548,6 +588,7 @@ function judge(ok){
   const acts=$('#qcard .acts')||Object.assign(document.createElement('div'),{className:'acts'});
   if(!acts.parentNode)$('#qcard').appendChild(acts);
   if(!q._opts&&!$('#ansArea .answer'))$('#ansArea').innerHTML=`<div class="answer">정답: ${esc(q.a)}</div>`;
+  if(!canSteal)finishQ();
   acts.innerHTML=(canSteal?`<button class="btn honey" id="stealBtn">🔁 ${esc(G.teams[(G.cur+1)%G.teams.length].n)} 도전!</button>`:'')+`<button class="btn" id="nextBtn">다음 문제 ▶</button>`;
 }
 
@@ -571,6 +612,7 @@ function openGiftStage(){
   G.box=box;G.giftKey=pickW(boxTable(box));
   const t=G.teams[G.cur];
   $('#stage').innerHTML=`
+    <button class="stage-undo" id="stageUndo" title="판정을 잘못 눌렀다면 이 문제를 시작하기 전으로 돌아가요">↶ 되돌리기</button>
     <div class="say">이번에는 선물입니다!</div>
     <p class="who">정답을 맞힌 <b style="color:${t.c}">${esc(t.n)}</b>, 상자를 열기 전에 골라 주세요</p>
     <div class="boxarea"><div class="gift ${box.cls}" id="gift" style="--bc:${box.bc};--rb:${box.rb}">
@@ -594,6 +636,7 @@ function oddsText(box){
 }
 function teamButtons(list,attr){return list.map(x=>`<button ${attr}="${x.i}" style="background:${x.t.c}">${esc(x.t.n)} <small style="opacity:.85">(${x.t.s}점)</small></button>`).join('')}
 $('#stage').addEventListener('click',e=>{
+  if(e.target.closest('#stageUndo')){undo();return}
   if(e.target.closest('#keepBtn')){reveal(G.cur);return}
   if(e.target.closest('#giveBtn')){
     const others=G.teams.map((t,i)=>({t,i})).filter(x=>x.i!==G.cur);
@@ -633,7 +676,7 @@ function reveal(to){
     r.innerHTML=`<div class="pname">${g.e} ${g.n}</div>
       <div class="pts" style="color:${g.p>0?'#7EE0A6':g.p<0?'#FF8A7A':'#FFF4E0'}">${g.p>0?'+':''}${g.p}점</div>
       <div class="msg">→ ${recTag} 에게! ${msg}</div>${nextBtnHtml()}`;
-    addScore(to,g.p);
+    addScore(to,g.p);finishQ();
     setTimeout(()=>$('#stageNext')&&$('#stageNext').focus(),50);
   },900);
 }
@@ -652,17 +695,18 @@ function applySpecial(ti){
     (take?SND.ok:SND.meh)();
   }
   $('#reveal').innerHTML=`<div class="pname">${g.e} ${g.n}</div><div class="pts" style="font-size:clamp(30px,5vw,56px);color:#FFF4E0">${line}</div>${nextBtnHtml()}`;
+  finishQ();
   setTimeout(()=>$('#stageNext')&&$('#stageNext').focus(),50);
 }
 function nextQ(){
-  G.qi++;G.tries=0;
+  G.qi++;G.tries=0;G.qDone=false;
   if(G.qi>=G.qs.length){endGame();return}
-  G.cur=G.qi%G.teams.length;renderBoard();renderQ();
+  G.cur=G.qi%G.teams.length;checkpoint();renderBoard();renderQ();
 }
 
 /* ---------- 결과 ---------- */
 function endGame(){
-  stopTimer();$('#overlay').classList.add('hidden');
+  stopTimer();try{localStorage.removeItem(KEY_GAME)}catch(e){}$('#overlay').classList.add('hidden');
   const sorted=G.teams.slice().sort((a,b)=>b.s-a.s);
   const medal=['🥇','🥈','🥉'];let rank=0,prev=null;
   $('#rank').innerHTML=sorted.map((t,i)=>{if(t.s!==prev){rank=i;prev=t.s}
@@ -679,7 +723,10 @@ function confetti(){
 /* ---------- 버튼 ---------- */
 $('#startBtn').addEventListener('click',startGame);
 $('#againBtn').addEventListener('click',startGame);
-$('#homeBtn').addEventListener('click',()=>{show('setup');renderSetSel()});
+$('#homeBtn').addEventListener('click',()=>{show('setup');renderSetSel();showResume()});
+$('#undoBtn').addEventListener('click',undo);
+$('#resumeBtn').addEventListener('click',resumeGame);
+$('#discardBtn').addEventListener('click',()=>{try{localStorage.removeItem(KEY_GAME)}catch(e){}showResume()});
 $('#endBtn').addEventListener('click',()=>{const b=$('#endBtn');if(b.dataset.c){endGame();return}
   b.dataset.c='1';b.textContent='정말 끝낼까요? 한 번 더 누르기';
   setTimeout(()=>{delete b.dataset.c;b.textContent='게임 끝내기'},3000)});
@@ -690,7 +737,8 @@ document.addEventListener('keydown',e=>{
   if(G.phase==='q'&&/^[1-9]$/.test(e.key)){const b=$(`.choice[data-o="${+e.key-1}"]`);if(b)b.click()}
 });
 
-renderTeams();renderOpts();renderSetSel();setSnd();
+renderTeams();renderOpts();renderSetSel();setSnd();showResume();
+window.__gift={get G(){return G}};
 }
 </script>
 </body>
