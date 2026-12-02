@@ -449,6 +449,38 @@ body:not(.playing) #view-edit aside.card{background:#FFFDF8;border-top:10px soli
 .swim{opacity:.7}
 .castbox{top:66%}
 @media (max-width:600px){.boat{bottom:52%}.kidboat{width:140px}.castbox{top:68%}}
+/* 낚시 연출 화면 (캐릭터 그림) */
+.casting{height:auto;aspect-ratio:640/450;max-height:54vh;margin:8px auto 10px;max-width:100%;background:#5BB7D9;border:3px solid #2B2420;box-shadow:0 5px 0 #2B2420}
+.cs-svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cs-kid{transform-box:view-box;transform-origin:375px 375px;transform:rotate(2deg);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.casting.bite .cs-kid{transform:rotate(-5deg)}
+.cs-bob{animation:csbob 1s ease-in-out infinite}
+@keyframes csbob{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+.casting.bite .cs-bob{animation:csbite .16s infinite alternate}
+@keyframes csbite{from{transform:translateY(6px) rotate(-14deg)}to{transform:translateY(16px) rotate(14deg)}}
+.cs-ripple ellipse{transform-box:fill-box;transform-origin:center;animation:csrip 1.6s ease-out infinite}
+.cs-ripple ellipse+ellipse{animation-delay:.8s}
+@keyframes csrip{from{transform:scale(.6);opacity:.9}to{transform:scale(1.6);opacity:0}}
+.cs-splash{transform-box:fill-box;transform-origin:50% 100%;transform:scale(0);opacity:0}
+.casting.bite .cs-splash{animation:cssplash .7s ease-out .25s both}
+@keyframes cssplash{0%{transform:scale(.2);opacity:1}60%{transform:scale(1.2);opacity:1}100%{transform:scale(1.35);opacity:0}}
+.casting.bite{animation:shake .5s 2}
+.cs-rod{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:8px;color:#fff;font-family:"Jua";font-size:26px;line-height:1;padding:6px 14px 6px 10px;border-radius:999px;border:3px solid #2B2420;box-shadow:0 3px 0 #2B2420}
+.cs-rod small{font-size:16px}
+.casting .msg{bottom:14px;font-size:clamp(26px,3.4vw,38px);color:#fff;text-shadow:3px 3px 0 #2B2420,-2px -2px 0 #2B2420,2px -2px 0 #2B2420,-2px 2px 0 #2B2420}
+@media (max-width:600px){.casting{height:auto}.cs-rod{font-size:20px}.cs-rod small{font-size:13px}}
+@media (prefers-reduced-motion:reduce){.cs-bob,.cs-ripple ellipse,.casting.bite .cs-bob,.casting.bite .cs-splash,.casting.bite{animation:none}}
+/* 물고기 그림 */
+img.fi{display:inline-block;vertical-align:middle;object-fit:contain;-webkit-user-drag:none}
+.catch .card img.fi{width:74%;height:74%}
+.catch .card.gold img.fi{filter:drop-shadow(0 0 14px #FFD54A)}
+.catch .card.lostcard img.fi{filter:grayscale(1) brightness(.35);opacity:.75;animation:escape 1.4s ease-in .3s forwards}
+.team .aq img.fi{width:24px;height:22px}
+.lastcatch .e img.fi{width:40px;height:34px}
+table.fishes .em img.fi{width:30px;height:26px;margin-right:2px}
+.legend img.fi{width:24px;height:20px}
+.best img.fi{width:40px;height:32px}
+.swim,.swim.r{filter:none;opacity:.8;transform:none}.swim img{display:block;height:auto}
 </style>
 </head>
 <body>
@@ -1078,7 +1110,7 @@ function renderSetup(){
   $("#rodGuide").innerHTML=ROD_IDS.map(id=>rodCard(id,cfg,false)).join("");
   $("#rodInfo").textContent=cfg.rod==="same"?"세 낚싯대는 확률이 같아요. 고르는 재미만 있는 완전 운 게임이에요."
     :`한 번 낚을 때 평균 점수: A ${rodEV(RODS.A.p,cfg)}점 · B ${rodEV(RODS.B.p,cfg)}점 · C ${rodEV(RODS.C.p,cfg)}점. 위험할수록 평균이 조금 높아요. 뒤지고 있는 팀은 C로 역전을 노려 보세요!`;
-  $("#fishGuide").innerHTML=RKEYS.map(k=>{const r=RAR[k];return `<tr><td><span class="dot" style="background:${r.color};display:inline-block"></span> <b>${r.name}</b></td><td class="st">${r.stars?"★".repeat(r.stars):"—"}</td><td class="em">${k==="lost"?`💨 <small style="font-size:14px;letter-spacing:0">큰 물고기가 도망</small>`:FISH[k].map(f=>`<span class="${f[3]?"g":""}">${f[0]}</span>`).join("")}</td><td style="text-align:right"><b>${isFail(k)?(cfg.junk5?"+5":"0"):"+"+r.pts}점</b></td></tr>`}).join("");
+  $("#fishGuide").innerHTML=RKEYS.map(k=>{const r=RAR[k];return `<tr><td><span class="dot" style="background:${r.color};display:inline-block"></span> <b>${r.name}</b></td><td class="st">${r.stars?"★".repeat(r.stars):"—"}</td><td class="em">${k==="lost"?`💨 <small style="font-size:14px;letter-spacing:0">큰 물고기가 도망</small>`:FISH[k].map(f=>fimg(f[1],f[0],f[3])).join("")}</td><td style="text-align:right"><b>${isFail(k)?(cfg.junk5?"+5":"0"):"+"+r.pts}점</b></td></tr>`}).join("");
   $("#setupInfo").textContent=n?`'${cur().title}' · ${n}문제 · ${cfg.teams}팀 · 팀마다 약 ${Math.floor(n/cfg.teams)}번씩 낚아요${n<cfg.teams*2?" — 문제가 적어요. 팀당 2문제 이상이면 더 재밌어요":""}`:"문제 세트에 문제가 없어요. ① 문제 세트에서 넣어 주세요";
   $("#startGame").disabled=!n;
 }
@@ -1104,12 +1136,14 @@ $("#startGame").onclick=async()=>{
 function saveGame(){save(KEY_GAME,game)}
 function snapshot(){return JSON.stringify({qi:game.qi,teams:game.teams,turn:game.turn,log:game.log,done:game.done,last:game.last,missed:game.missed||[]})}
 function pushHist(){game.hist.push(snapshot());if(game.hist.length>60)game.hist.shift()}
-function fishSpan(c){return `<span class="${c.gold?"g":""}" title="${esc(c.n)}">${c.e}</span>`}
+const FIMG={"헌 장화":"boot","빈 깡통":"can","미역 한 줄기":"seaweed","붕어":"crucian","고등어":"mackerel","꽁치":"saury","열대어":"clownfish","복어":"puffer","대하":"prawn","오징어":"squid","문어":"octopus","꽃게":"crab","바닷가재":"lobster","상어":"shark","돌고래":"dolphin","바다거북":"turtle","고래":"whale","황금 잉어":"goldkoi"};
+function fimg(n,e,gold){const k=FIMG[n];return k?`<img class="fi" src="img/fish/${k}.webp" alt="${esc(n)}" title="${esc(n)}" draggable="false">`:`<span class="${gold?"g":""}" title="${esc(n)}">${e}</span>`}
+function fishSpan(c){return fimg(c.n,c.e,c.gold)}
 
 function renderSwimmers(){
-  const pool=["🐟","🐠","🐡","🐟","🦑","🐙","🦀","🐟"];
-  $("#swimmers").innerHTML=Array.from({length:7},(_,k)=>{const top=34+k*9+Math.random()*4,dur=14+Math.random()*16,del=-Math.random()*dur,r=k%2;
-    return `<span class="swim ${r?"":"r"}" style="top:${top}%;animation-duration:${dur}s;animation-delay:${del}s;font-size:${24+Math.random()*20}px">${pool[k]}</span>`}).join("");
+  const pool=["crucian","clownfish","puffer","mackerel","squid","octopus","crab","saury"];
+  $("#swimmers").innerHTML=Array.from({length:7},(_,k)=>{const top=34+k*9+Math.random()*4,dur=14+Math.random()*16,del=-Math.random()*dur,goLeft=k%2===0,w=34+Math.random()*26;
+    return `<span class="swim ${goLeft?"r":""}" style="top:${top}%;animation-duration:${dur}s;animation-delay:${del}s"><img src="img/fish/${pool[k]}.webp" alt="" style="width:${w}px;${goLeft?"":"transform:scaleX(-1)"}"></span>`}).join("");
 }
 function renderGame(){
   if(!game)return;
@@ -1126,7 +1160,7 @@ function renderGame(){
   $("#lastCatch").innerHTML=L?`<div class="lastcatch"><span class="e" style="${L.r==="lost"?"filter:grayscale(1);opacity:.6":""}">${fishSpan(L)}</span><span>방금 <b>${esc(L.team)}</b>: ${L.r==="lost"?`아차! ${esc(L.n)} 놓침 💨`:`${esc(L.n)} <b style="color:${RAR[L.r].color}">${RAR[L.r].name}</b>`} +${L.pts}점</span></div>`:"";
   if(!$("#swimmers").children.length)renderSwimmers();
   renderScores();
-  $("#legend").innerHTML=`<b>물고기 점수</b><ul>${RKEYS.map(k=>`<li class="rr"><i style="background:${RAR[k].color}"></i>${RAR[k].name} ${k==="lost"?"💨":FISH[k][0][0]} ${isFail(k)?(game.cfg.junk5?"+5":"0"):"+"+RAR[k].pts}점</li>`).join("")}</ul>`;
+  $("#legend").innerHTML=`<b>물고기 점수</b><ul>${RKEYS.map(k=>`<li class="rr"><i style="background:${RAR[k].color}"></i>${RAR[k].name} ${k==="lost"?"💨":fimg(FISH[k][0][1],FISH[k][0][0])} ${isFail(k)?(game.cfg.junk5?"+5":"0"):"+"+RAR[k].pts}점</li>`).join("")}</ul>`;
   $("#log").innerHTML=game.log.length?game.log.slice().reverse().map(l=>`<div>${esc(l)}</div>`).join(""):"낚시를 시작해 보세요!";
   if(game.qi>=total&&!game.done){game.done=true;saveGame();setTimeout(showResult,700)}
 }
@@ -1181,6 +1215,18 @@ function pickRod(team){
     <div class="rods">${ROD_IDS.map(id=>rodCard(id,game.cfg,true)).join("")}</div>`);
   $("#modal").querySelectorAll("[data-rod]").forEach(b=>b.onclick=()=>cast(team,b.dataset.rod));
 }
+/* 정답 뒤 낚시 연출: 선착장에서 아이가 찌를 지켜보다 입질에 낚싯대를 당김 */
+function castScene(){
+  const B='stroke="#2B2420" stroke-width="3" stroke-linejoin="round"';
+  return `<svg class="cs-svg" viewBox="200 50 640 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <image href="img/dock-bg.webp" x="0" y="0" width="1200" height="514" preserveAspectRatio="xMidYMid slice"/>
+    <g class="cs-ripple" fill="none" stroke="#fff" stroke-width="3"><ellipse cx="700" cy="453" rx="16" ry="5"/><ellipse cx="700" cy="453" rx="30" ry="8" opacity=".5"/></g>
+    <g class="cs-kid"><image href="img/kid-pull.webp" x="235" y="85" width="283" height="290"/></g>
+    <path id="csLine" d="M528 95 Q673 216 700 445" fill="none" stroke="#2B2420" stroke-width="2.5"/>
+    <g transform="translate(700 445)"><g class="cs-bob"><path d="M-11 0 a11 11 0 0 1 22 0z" fill="#F25F4C" ${B}/><path d="M-11 0 a11 11 0 0 0 22 0z" fill="#fff" ${B}/><path d="M0 -11 v-9" stroke="#2B2420" stroke-width="3"/></g></g>
+    <g transform="translate(696 447)"><g class="cs-splash" fill="#D6F3FF" ${B}><path d="M-38 4 q-8 -30 6 -44 q4 22 14 30 q2 -40 18 -54 q10 30 2 60 q14 -22 30 -26 q-4 24 -18 34z"/><circle cx="-56" cy="-34" r="6"/><circle cx="50" cy="-48" r="7"/><circle cx="64" cy="-18" r="5"/></g></g>
+  </svg>`;
+}
 let castT=null;
 function cast(team,rodId){
   pushHist();
@@ -1190,16 +1236,16 @@ function cast(team,rodId){
   game.log.push(`${game.qi+1}번 · ${t.name} ${rodId}낚싯대 → ${f.r==="lost"?"아차! "+f.n+" 놓침":f.n+"("+r.name+")"} +${pts}점`);
   game.qi++; game.turn=nextTurn(game._origin??team); clearPass(); saveGame();
   const rod=RODS[rodId], same=game.cfg.rod==="same";
-  openModal(`${whoTag(team)}<div class="casting" id="mCast"><span class="rodimg">${same?"🎣":rod.emoji}</span><span class="line"></span><span class="float">🔴</span><div class="msg" id="mMsg">${rodId} 낚싯대 휙~!</div></div>`);
+  openModal(`${whoTag(team)}<div class="casting" id="mCast">${castScene()}<span class="cs-rod" style="background:${same?"#2F6FB5":rod.color}">${rodId}<small>${same?"낚싯대":esc(rod.name)}</small></span><div class="msg" id="mMsg">${rodId} 낚싯대 휙~!</div></div>`);
   sfx("cast"); setTimeout(()=>sfx("splash"),350);
   const big=f.r==="c4"||f.r==="c5"||f.r==="lost", wait=big?2300:1600;
-  castT=setTimeout(()=>{const m=$("#mMsg");if(!m)return;m.textContent=big?"우와! 엄청 무거워요!!":"입질이 왔다!";$("#mCast").classList.add("bite");sfx("bite");sfx("reel")},wait-1000);
+  castT=setTimeout(()=>{const m=$("#mMsg");if(!m)return;m.textContent=big?"우와! 엄청 무거워요!!":"입질이 왔다!";$("#mCast").classList.add("bite");$("#csLine")&&$("#csLine").setAttribute("d","M492 78 Q596 268 700 457");sfx("bite");sfx("reel")},wait-1000);
   setTimeout(()=>{if(!$("#mCast"))return;reveal(team,f,pts)},wait);
 }
 function reveal(team,f,pts){
   if(f.r==="lost"){
     openModal(`${whoTag(team)}<div class="catch" id="mRw">
-      <div class="card lostcard"><span>${f.e}</span><b class="poof">💨</b></div>
+      <div class="card lostcard">${fimg(f.n,f.e)}<b class="poof">💨</b></div>
       <span class="rar" style="background:${RAR.lost.color}">아차!</span>
       <div class="fn">${esc(f.n)}${/[가-힣]/.test(f.n.slice(-1))&&(f.n.slice(-1).charCodeAt(0)-0xAC00)%28?"을":"를"} 놓쳤어요! 😱</div>
       <div class="fd">${esc(f.d)}</div>
@@ -1210,7 +1256,7 @@ function reveal(team,f,pts){
   }
   const r=RAR[f.r], legend=f.r==="c5";
   openModal(`${whoTag(team)}<div class="catch" id="mRw">
-      <div class="card ${f.gold?"gold":""} ${legend?"legend":""}" style="background:${f.r==="junk"?"#D9DDE2":`radial-gradient(circle,#fff 0%,${r.color} 75%)`}"><span>${f.e}</span></div>
+      <div class="card ${f.gold?"gold":""} ${legend?"legend":""}" style="background:${f.r==="junk"?"#D9DDE2":`radial-gradient(circle,#fff 0%,${r.color} 75%)`}">${fimg(f.n,f.e,f.gold)}</div>
       <span class="rar" style="background:${r.color}">${r.name}${f.r==="junk"?"":" 물고기"}</span>
       <div class="stars">${"★".repeat(r.stars)}</div>
       <div class="fn">${esc(f.n)}${f.r==="junk"?"… 😅":"!"}</div>
