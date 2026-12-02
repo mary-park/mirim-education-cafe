@@ -583,31 +583,8 @@ function setMeta(){
 }
 function currentItems(){return setMeta().items.map(toPlay).filter(x=>(x.q||x.img)&&x.a)}
 /* 엑셀·시트 붙여넣기 해석 (골든벨 퀴즈와 같은 규칙) */
-function parseTable(text){
- text=text.replace(/\r\n?/g,'\n');
- if(!text.includes('\t')&&/^\s*\|/m.test(text))return text.split('\n').filter(l=>l.trim()&&!/^\s*\|?\s*:?-{2,}/.test(l)).map(l=>l.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()));
- const rows=[];let row=[],cell='',q=false;
- for(let i=0;i<text.length;i++){const c=text[i];
-  if(q){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}
-  else if(c==='"'&&cell===''){q=true}
-  else if(c==='\t'){row.push(cell);cell=''}
-  else if(c==='\n'){row.push(cell);rows.push(row);row=[];cell=''}
-  else cell+=c}
- row.push(cell);rows.push(row);
- return rows.filter(r=>r.some(c=>c.trim()));
-}
-function rowsToItems(rows){
- rows=rows.map(r=>r.map(c=>c==null?'':String(c).trim())).filter(r=>r.some(Boolean));
- let start=0;const h=(rows[0]?.[0]||'')+(rows[0]?.[1]||'');
- if(rows.length&&/문제|질문|question/i.test(h)&&/정답|답|answer/i.test(h))start=1;
- let bad=0;
- const items=rows.slice(start).map(r=>{const o={q:r[0]||'',a:r[1]||''};
-  let img=r[6];if(!img&&r.length===3&&/^https?:\/\//i.test(r[2]))img=r[2];
-  else if(r.slice(2,6).some(Boolean)){o.ch=[r[2],r[3],r[4],r[5]].map(c=>c||'');const m=o.a.match(/^[1-4①②③④]$/);
-   o.ci=m?('1234'.indexOf(o.a)+1||'①②③④'.indexOf(o.a)+1)-1:o.ch.indexOf(o.a);if(o.ci<0){o.ci=0;bad++}o.a=o.ch[o.ci]}
-  if(img&&/^https?:\/\//i.test(img))o.img=img;return o}).filter(x=>(x.q||x.img)&&x.a);
- return{items,bad};
-}
+function parseTable(text){return EduQSet.parseTable(text)}
+function rowsToItems(rows){return EduQSet.rowsToItems(rows,{requireAnswer:true})}
 function csvToTsv(t){let out='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(c==='"'){if(q&&t[i+1]==='"'){out+='""';i++}else{q=!q;out+=c}}else if(c===','&&!q)out+='\t';else out+=c}return out}
 function fromJSON(txt){const d=JSON.parse(txt),arr=Array.isArray(d)?d:d.items||[];
  return{title:d.title,items:arr.filter(x=>x&&x.q&&x.a).map(x=>{const o={q:String(x.q),a:String(x.a)};

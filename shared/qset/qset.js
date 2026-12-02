@@ -80,6 +80,7 @@
     if (looksMarkdown(text)) rows = parseMarkdown(text);
     else if (text.indexOf("\t") >= 0) rows = parseTsv(text);
     else if (/ \| /.test(text)) rows = text.split("\n").map(function (l) { return l.split(" | "); });
+    else if (/ \/ /.test(text) && text.indexOf(",") < 0) rows = text.split("\n").map(function (l) { var i = l.indexOf(" / "); return i < 0 ? [l] : [l.slice(0, i), l.slice(i + 3)]; });
     else if (text.indexOf(",") >= 0 && text.split("\n").filter(function (l) { return l.trim(); }).every(function (l) { return l.indexOf(",") >= 0; })) rows = parseCsv(text);
     else rows = parseTsv(text);
     return rows.map(function (r) { return r.map(function (c) { return String(c == null ? "" : c).trim(); }); })
@@ -109,7 +110,11 @@
   function detectHeader(row) {
     var kinds = row.map(colKind);
     var hasQ = kinds.indexOf("q") >= 0, hasA = kinds.indexOf("a") >= 0;
-    return hasQ && hasA ? kinds : null;
+    if (hasQ && hasA) return kinds;
+    // '문제(질문) | 정답(답)'처럼 이름이 조금 다른 머리글: 표준 순서로 읽음
+    var h = String(row[0] || "") + String(row[1] || "");
+    if (/문제|질문|question/i.test(h) && /정답|답|answer/i.test(h)) return ["q", "a", "ch1", "ch2", "ch3", "ch4", "img", "hint"];
+    return null;
   }
 
   /* ---------- 3. 표준 문항으로 바꾸기 ---------- */
@@ -135,6 +140,8 @@
     }
     o.ch = (o.ch || []).map(function (c) { return c || ""; });
     while (o.ch.length && !o.ch[o.ch.length - 1]) o.ch.pop();
+    // '문제 | 정답 | 그림 주소' 세 칸짜리: 보기1 자리에 그림 주소만 있으면 그림으로
+    if (o.ch.length === 1 && /^https?:\/\//i.test(o.ch[0]) && !o.img) { o.img = o.ch[0]; o.ch = []; }
 
     // '오답' 열로 온 객관식 → 보기 4개로 (정답 자리는 고루 섞음)
     if (!o.ch.length && o.w.length && o.a) {
@@ -388,9 +395,40 @@
     });
   }
 
+  /* ---------- 게임용: 표 → 게임 문항 (다섯 게임이 같이 씀) ---------- */
+
+  // 붙여넣은 글 → 줄 배열 (탭·마크다운·' | '·' / '·쉼표 표)
+  function parseTable(text) { return readRows(text); }
+
+  // 줄 배열(붙여넣기 또는 엑셀 파일) → { items:[{q,a,ch?,ci?,img?,hint?}], header, bad, noAns }
+  //  - bad: 객관식인데 정답을 보기에서 찾지 못해 ①로 정한 개수
+  //  - opts.requireAnswer: 정답이 빈 줄은 버림
+  function rowsToItems(rows, opts) {
+    opts = opts || {};
+    rows = (rows || []).map(function (r) { return (r || []).map(function (c) { return c == null ? "" : String(c).trim(); }); })
+      .filter(function (r) { return r.some(Boolean); });
+    var kinds = rows.length ? detectHeader(rows[0]) : null;
+    var bad = 0, items = [];
+    (kinds ? rows.slice(1) : rows).forEach(function (r) {
+      var it = rowToItem(r, kinds), o = { q: it.q, a: it.a };
+      if (it.ch.length) {
+        o.ch = [0, 1, 2, 3].map(function (i) { return it.ch[i] || ""; });
+        o.ci = it.ci;
+        if (o.ci == null || o.ci < 0 || !o.ch[o.ci]) { o.ci = 0; bad++; }
+        o.a = o.ch[o.ci];
+      }
+      if (it.img) o.img = it.img;
+      if (it.hint) o.hint = it.hint;
+      if (!(o.q || o.img)) return;
+      if (opts.requireAnswer && !o.a) return;
+      items.push(o);
+    });
+    return { items: items, header: !!kinds, bad: bad, noAns: items.filter(function (x) { return !x.a; }).length };
+  }
+
   window.EduQSet = {
     LIB_KEY: LIB_KEY, COLUMNS: COLS,
-    readRows: readRows, parse: parse, normalize: normalize, needsNormalize: needsNormalize,
+    readRows: readRows, parseTable: parseTable, rowsToItems: rowsToItems, parse: parse, normalize: normalize, needsNormalize: needsNormalize,
     itemToRow: itemToRow, aiPrompt: aiPrompt, openAiDialog: openAiDialog, mount: mount, listSets: listSets,
     copyText: copyText
   };

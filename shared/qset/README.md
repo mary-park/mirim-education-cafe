@@ -51,8 +51,22 @@
 ```
 
 ```js
+EduQSet.parseTable(text)          // 붙여넣은 글 → 줄 배열 (탭·마크다운·' | '·' / '·쉼표)
+EduQSet.rowsToItems(rows, {requireAnswer}) // 줄 배열(붙여넣기·엑셀 파일) → { items:[{q,a,ch?,ci?,img?,hint?}], header, bad, noAns }
 EduQSet.parse(text)      // → { items:[{q,a,ch,ci,img,hint}], header, problems:[] }
 EduQSet.normalize(text)  // → { tsv, count, problems }
 EduQSet.aiPrompt({ topic, grade, count, type:'mix'|'choice'|'short', extra })
 EduQSet.listSets()       // 저장된 '내 세트' 목록
 ```
+
+## 5. 게임별 연결 상태
+
+| 게임 | 붙여넣기·엑셀 해석 | 붙여넣기 칸 도구 |
+|---|---|---|
+| 골든벨 퀴즈 | `EduQSet.parseTable` + `EduQSet.rowsToItems` | ✔ |
+| 월척 낚시 퀴즈 | 〃 | ✔ |
+| 이번에는 선물입니다! | 〃 | ✔ |
+| 주사위 퀴즈 여행 | 〃 (`requireAnswer`) | ✔ |
+| 퀴즈 야구 | `EduQSet.parse` → `QSET.item` | ✔ |
+
+게임 안의 `parseTable()`·`rowsToItems()`는 이 모듈을 부르는 한 줄짜리 연결 함수만 남아 있습니다. 해석 규칙을 바꿀 때는 **qset.js 한 곳만** 고치면 됩니다.

@@ -622,39 +622,9 @@ $("#delSet").onclick=async()=>{
   curId=sets[0].id;persistSets();renderEdit();
 };
 
-/* 엑셀 붙여넣기: 따옴표 안 줄바꿈까지 처리하는 TSV 파서 */
-function parseTable(text){
-  text=text.replace(/\r\n?/g,"\n");
-  let sep="\t";
-  if(!text.includes("\t")) sep = text.includes(" | ")?" | ":(text.includes(" / ")?" / ":"\t");
-  if(sep!=="\t") return text.split("\n").filter(l=>l.trim()).map(l=>{const i=l.indexOf(sep);return i<0?[l]:[l.slice(0,i),l.slice(i+sep.length)]});
-  const rows=[];let row=[],cell="",q=false;
-  for(let i=0;i<text.length;i++){
-    const c=text[i];
-    if(q){ if(c==='"'){ if(text[i+1]==='"'){cell+='"';i++} else q=false } else cell+=c; }
-    else if(c==='"'&&cell===""){q=true}
-    else if(c==="\t"){row.push(cell);cell=""}
-    else if(c==="\n"){row.push(cell);rows.push(row);row=[];cell=""}
-    else cell+=c;
-  }
-  row.push(cell); rows.push(row);
-  return rows.filter(r=>r.some(c=>c.trim()));
-}
-function rowsToItems(rows){
-  rows=rows.map(r=>r.map(c=>c==null?"":String(c).trim())).filter(r=>r.some(Boolean));
-  let start=0; const h=(rows[0]?.[0]||"")+(rows[0]?.[1]||"");
-  if(rows.length&&/문제|질문|question/i.test(h)&&/정답|답|answer/i.test(h)) start=1;
-  let bad=0;
-  const items=rows.slice(start).map(r=>{
-    const o={q:r[0]||"",a:r[1]||""};
-    let img=r[6]; if(!img&&r.length===3&&/^https?:\/\//i.test(r[2]))img=r[2]; else if(r.slice(2,6).some(Boolean)){
-      o.ch=[r[2],r[3],r[4],r[5]].map(c=>c||""); const m=o.a.match(/^[1-4①②③④]$/);
-      o.ci=m?("1234".indexOf(o.a)+1||"①②③④".indexOf(o.a)+1)-1:o.ch.indexOf(o.a);
-      if(o.ci<0){o.ci=0;bad++} o.a=o.ch[o.ci];
-    }
-    if(img&&/^https?:\/\//i.test(img))o.img=img; return o}).filter(x=>x.q||x.img);
-  return {items,header:!!start,bad,noAns:items.filter(x=>!x.a).length};
-}
+/* 붙여넣기·엑셀 해석: 공통 문제 라이브러리(shared/qset/qset.js) */
+function parseTable(text){return EduQSet.parseTable(text)}
+function rowsToItems(rows){return EduQSet.rowsToItems(rows)}
 function pasteItems(replace){
   const rows=parseTable($("#pasteBox").value);
   if(!rows.length){toast("붙여넣은 내용이 없어요");return}
