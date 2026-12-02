@@ -1,7 +1,7 @@
 # 퀴즈 오목 (A11) · 개발 중
 
 에듀케이션 카페 수업 게임. 문제를 맞히면 돌 1개를 놓고, 먼저 한 줄을 완성하는 쪽이 이깁니다.
-삼목(3×3) · 사목(7×6 낙하, 6×6 자유) · 오목(9×9·11×11·13×13), 교실 모둠 대항(2색 연합) + 태블릿 1대1.
+삼목(3×3) · 사목(6×6) · 오목(9×9·11×11·13×13) · 사목 낙하(7×6, 선택지 맨 뒤), 교실 모둠 대항(2색 연합) + 태블릿 1대1.
 기획: 프로젝트 문서 `claude/A11-퀴즈오목-상세기획서.md`
 
 ## 진행 상황
@@ -9,7 +9,7 @@
 | 단계 | 내용 | 상태 |
 |---|---|---|
 | 1 | 판 엔진 + 자동 테스트 | ✅ 완료 |
-| 2 | 상태 머신 (설정 → 편성 → 차례 → 판 종료 → 결과) | 대기 |
+| 2 | 진행 흐름: 문제 → 맞히면 돌 놓기 / 틀리면 정답 공개 → 다음 차례, 되돌리기·판 끝내기·배지 | ✅ 완료 |
 | 3 | 교실 모둠 대항 화면 | 대기 |
 | 4 | 태블릿 1대1 화면 | 대기 |
 | 5 | 문제 세트 연결 (`shared/qset/qset.js`) | 대기 |
@@ -21,16 +21,18 @@
 ```
 games/omok/
 ├─ js/engine.js              판 엔진 (화면과 분리, 브라우저 window.OmokEngine / 노드 require)
+├─ js/flow.js                진행 흐름 (window.OmokFlow) — engine.js 다음에 불러옴
 └─ test/
-   ├─ engine.test.js         자동 테스트 — node --test games/omok/test/engine.test.js
-   └─ engine-preview.html    판 엔진 시험판 (모드별로 직접 두어 보기, 모둠 편성 확인)
+   ├─ engine.test.js         판 엔진 테스트 17개
+   ├─ flow.test.js           진행 흐름 테스트 12개 — node --test games/omok/test/*.test.js
+   └─ engine-preview.html    시험판 (문제 맞히고 돌 놓기, 차례 배경색, 결과 배지)
 ```
 
 ## 판 엔진 (`js/engine.js`)
 
 | 함수 | 하는 일 |
 |---|---|
-| `createBoard(mode, size)` | `sam` · `sa`(낙하) · `safree` · `omok`(9·11·13) 판 만들기 |
+| `createBoard(mode, size)` | `sam` · `sa`(6×6) · `omok`(9·11·13) · `sadrop`(7×6 낙하) 판 만들기 |
 | `place(b, color, r, c)` | 돌 놓기. 낙하 모드는 열 `c`만 봄. `{r, c, color, win, blocked, full}` 또는 `null` |
 | `undo(b)` | 마지막 돌 되돌리기 |
 | `legalMoves(b)` · `canPlace(b, r, c)` · `dropRow(b, c)` | 둘 수 있는 칸 |
@@ -42,3 +44,15 @@ games/omok/
 
 - 돌 값: 0 빈칸, 1 흑, 2 백 · 행 0이 맨 위
 - "막아낸 수"(`blocked`): 상대가 바로 이길 수 있던 칸에 둔 돌
+
+## 진행 흐름 (`js/flow.js`)
+
+```
+question(문제) ──정답──▶ place(돌 놓기) ──▶ 다음 색 차례 question
+     └──오답──▶ wrong(정답 공개) ──다음──▶ 다음 색 차례 question
+줄 완성 → over(승리) / 판 가득 · 판 끝내기 → over(맞힌 문제 수로 승부)
+```
+
+- **문제를 맞혀야만** `place()`가 돌을 놓음 (question·wrong 단계에서는 무시)
+- `answer(g, 맞음)` · `check(g, 보기번호)`(객관식 자동 채점) · `next` · `place` · `undo`(한 단계씩) · `swapQuestion` · `pass` · `endNow` · `awards`(정답왕·결정적 한 수·철벽 수비)
+- 화면 배경은 지금 차례 색을 따름: 흑 차례 = 어두운 배경, 백 차례 = 밝은 배경

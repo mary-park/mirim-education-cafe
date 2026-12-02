@@ -4,198 +4,232 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>퀴즈 오목 판 엔진</title>
+<title>퀴즈 오목 시험판</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
 <style>
-/* VOICE: 따뜻한 카페 테이블 위의 시험판, 친근하고 또렷하게
-   IDEA: 원목 바둑판과 흑백 돌을 그대로 테이블에 올려 둔 모습
-   PICTURE: 클릭해서 둘 수 있는 실제 판이 화면의 주인공
-   COLOUR and TYPE: 꿀빛 원목 #E2B26C, 진한 커피 #3B2A20, 금색 #F2B33D 강조 / Jua 제목 + Gowun Dodum 본문
-   LAYOUT: 위에 모드 단추, 왼쪽 판, 오른쪽 기록·모둠 편성. 600px 아래에서 위아래로 쌓기 */
-:root{color-scheme:light dark;--bg:light-dark(#F6EBDD,#1E1612);--card:light-dark(#FFF8EE,#2A201A);--ink:light-dark(#3B2A20,#F3E6D6);--sub:light-dark(#7A6352,#BFA994);--wood:#E2B26C;--wood2:#C98F45;--line:rgba(70,40,15,.55);--gold:#F2B33D;--b:#1d1a18;--w:#fbfaf6}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* VOICE: 교실 TV 앞 아이들이 한눈에 알아보는 크고 또렷한 화면
+   IDEA: 지금 차례인 돌 색으로 방 전체가 물드는 원목 오목 테이블 (흑 차례 = 밤색, 백 차례 = 밝은 크림)
+   PICTURE: 원목 판이 주인공, 옆에 문제 카드
+   COLOUR and TYPE: 흑 #1C1714 / 백 #FBF3E4, 원목 #E2B26C, 금색 #F2B33D / Jua 제목 + Gowun Dodum 본문
+   LAYOUT: 위 점수띠, 왼쪽 판, 오른쪽 차례·문제 카드, 아래 교사 도구. 820px 아래에서 쌓기 */
+:root{--wood:#E2B26C;--wood2:#C98F45;--line:rgba(70,40,15,.55);--gold:#F2B33D}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;font:17px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip;transition:background .45s,color .45s;
+  --bg:#FBF3E4;--ink:#3B2A20;--sub:#7A6352;--card:#fff;--cardInk:#3B2A20;background:var(--bg);color:var(--ink)}
+body[data-turn=b]{--bg:#1C1714;--ink:#F6EDE0;--sub:#BFAE9C;--card:#2E2621;--cardInk:#F6EDE0}
 h1,h2,.jua{font-family:Jua,"Gowun Dodum",sans-serif;font-weight:400}
-header{padding:22px max(4vw,16px) 6px;max-width:1240px;margin:auto}
-h1{font-size:36px;line-height:1.05;margin:0 0 4px}
-.note{color:var(--sub);font-size:14px;margin:0}
-.wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;padding:14px max(4vw,16px) 40px;max-width:1240px;margin:auto}
-.modes{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
-button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:2px solid transparent;padding:6px 14px;background:var(--card)}
+.top{max-width:1240px;margin:auto;padding:16px max(4vw,16px) 4px}
+h1{font-size:30px;line-height:1.05;margin:0}
+.note{color:var(--sub);font-size:14px;margin:2px 0 0}
+.setup{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+select{font:inherit;min-height:44px;border-radius:12px;padding:4px 10px;background:var(--card);color:var(--cardInk);border:2px solid var(--sub)}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:2px solid var(--sub);padding:6px 14px;background:var(--card);color:var(--cardInk)}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.modes button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
-.tools label{display:flex;gap:6px;align-items:center;font-size:15px}
-.tools input{width:20px;height:20px}
-.status{font-family:Jua,sans-serif;font-size:24px;margin:4px 0 10px;display:flex;align-items:center;gap:10px}
-.dot{width:24px;height:24px;border-radius:50%;display:inline-block;box-shadow:0 2px 4px rgba(0,0,0,.35)}
-.dot.b{background:radial-gradient(circle at 35% 30%,#5b554f,var(--b) 60%)}
-.dot.w{background:radial-gradient(circle at 35% 30%,#fff,#ddd6cb 70%)}
-.boardbox{background:linear-gradient(135deg,var(--wood),var(--wood2));border-radius:18px;padding:clamp(10px,2vw,18px);box-shadow:0 10px 0 #8a5a2b,0 18px 30px rgba(60,30,10,.35)}
-.board{display:grid;gap:0;aspect-ratio:var(--ar);width:100%;max-height:70vh;margin:auto;border:2px solid var(--line)}
-.cell{position:relative;border:1px solid var(--line);background:transparent;border-radius:0;min-height:0;padding:0}
-.cell:hover:not(.on)::after{content:"";position:absolute;inset:16%;border-radius:50%;background:var(--hov);opacity:.35}
-.cell.col-hi{background:rgba(255,255,255,.18)}
+button.main{background:var(--gold);border-color:var(--gold);color:#3B2A20;font-family:Jua,sans-serif;font-size:20px}
+.score{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:1240px;margin:10px auto 0;padding:0 max(4vw,16px)}
+.side{border-radius:14px;padding:8px 14px;display:flex;align-items:center;gap:10px;opacity:.55;transition:opacity .3s,transform .3s}
+.side.on{opacity:1;transform:scale(1.02)}
+.side.b{background:#2B2522;color:#fff;border:3px solid #000}.side.w{background:#FFFDF8;color:#3B2A20;border:3px solid #D9CBB6}
+.side.on.b{box-shadow:0 0 0 3px var(--gold)}.side.on.w{box-shadow:0 0 0 3px var(--gold)}
+.side b{font-family:Jua,sans-serif;font-size:22px}.side .n{margin-left:auto;font-family:Jua,sans-serif;font-size:22px}
+.dot{width:26px;height:26px;border-radius:50%;display:inline-block;flex:none;box-shadow:0 2px 4px rgba(0,0,0,.4)}
+.dot.b{background:radial-gradient(circle at 35% 30%,#5b554f,#1d1a18 60%)}.dot.w{background:radial-gradient(circle at 35% 30%,#fff,#ddd6cb 70%)}
+.wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;max-width:1240px;margin:auto;padding:14px max(4vw,16px) 30px;align-items:start}
+.boardbox{position:relative;background:linear-gradient(135deg,var(--wood),var(--wood2));border-radius:18px;padding:clamp(10px,2vw,18px);box-shadow:0 10px 0 #8a5a2b,0 18px 30px rgba(0,0,0,.35)}
+.board{display:grid;aspect-ratio:var(--ar);width:100%;max-height:68vh;margin:auto;border:2px solid var(--line)}
+.cell{position:relative;border:1px solid var(--line);background:transparent;border-radius:0;min-height:0;padding:0;cursor:default}
+.placing .cell:not(.on){cursor:pointer}
+.placing .cell:not(.on):hover::after{content:"";position:absolute;inset:14%;border-radius:50%;background:var(--hov);opacity:.45}
+.cell.col-hi{background:rgba(255,255,255,.2)}
 .stone{position:absolute;inset:9%;border-radius:50%;box-shadow:0 3px 5px rgba(0,0,0,.4);animation:drop .22s ease-out}
-.stone.b{background:radial-gradient(circle at 35% 30%,#615a53,var(--b) 62%)}
-.stone.w{background:radial-gradient(circle at 35% 30%,#fff,#d9d1c4 72%)}
+.stone.b{background:radial-gradient(circle at 35% 30%,#615a53,#1d1a18 62%)}.stone.w{background:radial-gradient(circle at 35% 30%,#fff,#d9d1c4 72%)}
 .cell.win .stone{box-shadow:0 0 0 4px var(--gold),0 0 18px var(--gold)}
 .cell.last .stone::after{content:"";position:absolute;inset:38%;border-radius:50%;background:var(--gold)}
-.cell.threat{box-shadow:inset 0 0 0 3px #e2483d;animation:blink 1s infinite}
-.cell.threat.tw{box-shadow:inset 0 0 0 3px #2f7fd1}
+.cell.threat{box-shadow:inset 0 0 0 3px #e2483d;animation:blink 1s infinite}.cell.threat.tw{box-shadow:inset 0 0 0 3px #2f7fd1}
+.lock{position:absolute;inset:0;border-radius:18px;display:flex;align-items:flex-end;justify-content:center;padding:14px;pointer-events:none}
+.lock span{background:rgba(30,22,18,.82);color:#fff;border-radius:30px;padding:6px 16px;font-size:15px}
 @keyframes drop{from{transform:translateY(-30%) scale(1.15);opacity:.4}}
 @keyframes blink{50%{box-shadow:inset 0 0 0 3px transparent}}
-@media (prefers-reduced-motion:reduce){.stone,.cell.threat{animation:none}}
-.card{background:var(--card);border-radius:16px;padding:16px 18px;margin-bottom:16px;box-shadow:0 2px 0 rgba(0,0,0,.06)}
-h2{font-size:22px;margin:0 0 8px}
-ol.log{margin:0;padding-left:1.6em;max-height:220px;overflow:auto;font-size:15px}
-.tag{font-size:13px;border-radius:8px;padding:1px 7px;margin-left:6px;background:var(--gold);color:#3B2A20}
-.tag.blk{background:#e2483d;color:#fff}
-select{font:inherit;min-height:44px;border-radius:12px;padding:4px 10px;background:var(--bg);color:var(--ink);border:2px solid var(--sub)}
-.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
-.team{border-radius:12px;padding:10px;text-align:center}
-.team.b{background:#2b2724;color:#fff}.team.w{background:#fffdf8;color:#3B2A20;border:2px solid #d9cbb6}
-.team b{font-family:Jua,sans-serif;font-size:20px;display:block}
-.seq{display:flex;flex-wrap:wrap;gap:6px}
-.chip{border-radius:20px;padding:3px 10px;font-size:14px;white-space:nowrap}
-.chip.b{background:#2b2724;color:#fff}.chip.w{background:#fffdf8;color:#3B2A20;border:1px solid #cdbda6}
-.ok{color:#2f8a4f;font-weight:700}
-@media(max-width:820px){.wrap{grid-template-columns:1fr}}
+@keyframes pop{from{transform:scale(.92);opacity:.3}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.card{background:var(--card);color:var(--cardInk);border-radius:18px;padding:18px 20px;margin-bottom:14px;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.turn{display:flex;align-items:center;gap:12px;font-family:Jua,sans-serif;font-size:28px;line-height:1.15}
+.turn .dot{width:44px;height:44px}
+.turn small{display:block;font-size:18px;color:var(--sub)}
+.qtext{font-size:24px;line-height:1.4;margin:6px 0 14px;font-family:Jua,sans-serif}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choices button{text-align:left;font-size:19px;min-height:56px}
+.choices button.ok{background:#2f8a4f;border-color:#2f8a4f;color:#fff}.choices button.no{background:#e2483d;border-color:#e2483d;color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.msg{font-family:Jua,sans-serif;font-size:30px;margin:4px 0;animation:pop .3s}
+.msg.ok{color:#2f8a4f}.msg.no{color:#e2483d}
+body[data-turn=b] .msg.ok{color:#6fd08f}
+.ans{font-size:20px;margin:6px 0 0}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tools label{display:flex;gap:6px;align-items:center;font-size:15px}.tools input{width:20px;height:20px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+th,td{padding:6px 4px;border-bottom:1px solid rgba(128,100,80,.3);text-align:right}th:first-child,td:first-child{text-align:left}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.badge{background:var(--gold);color:#3B2A20;border-radius:20px;padding:4px 12px;font-size:15px}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}.choices{grid-template-columns:1fr}}
 </style>
 </head>
-<body>
-<header>
-  <h1>퀴즈 오목 · 판 엔진 시험판</h1>
-  <p class="note">1단계 미리 보기 — 문제 없이 판 규칙만 확인해요. 흑·백이 번갈아 둡니다. <span class="ok">자동 테스트 17개 통과</span></p>
-  <div class="modes" id="modes"></div>
-</header>
+<body data-turn="b">
+<div class="top">
+  <h1>퀴즈 오목 · 시험판</h1>
+  <p class="note">2단계 미리 보기 — 문제를 맞혀야 돌을 놓을 수 있어요. 배경색 = 지금 차례인 돌 색. 문제는 미리 보기용 예시 16개 (자동 테스트 29개 통과)</p>
+  <div class="setup">
+    <select id="mode" aria-label="판 모드"></select>
+    <select id="groups" aria-label="모둠 수"></select>
+    <select id="members" aria-label="모둠 인원"><option value="0">학생 번호 끄기</option><option value="3">3명씩</option><option value="4" selected>4명씩</option><option value="5">5명씩</option><option value="6">6명씩</option></select>
+    <button class="main" id="start">🎲 모둠 섞고 새 판</button>
+  </div>
+</div>
+<div class="score" id="score"></div>
 <div class="wrap">
   <section>
-    <div class="status" id="status"></div>
-    <div class="boardbox"><div class="board" id="board"></div></div>
-    <div class="tools">
-      <button id="undo">↶ 되돌리기</button>
-      <button id="reset">새 판</button>
-      <button id="auto">무작위로 한 판 끝까지</button>
-      <label><input type="checkbox" id="thr" checked> 위험 알림</label>
-    </div>
+    <div class="boardbox" id="boardbox"><div class="board" id="board"></div><div class="lock" id="lock"><span>문제를 맞히면 돌을 놓을 수 있어요</span></div></div>
   </section>
   <aside>
-    <div class="card">
-      <h2>둔 수 기록</h2>
-      <ol class="log" id="log"></ol>
-      <p class="note" id="logEmpty">판을 눌러 돌을 놓아 보세요. 사목은 열 아무 곳이나 누르면 아래로 떨어져요.</p>
-    </div>
-    <div class="card">
-      <h2>모둠 무작위 편성 · 흑백 교대</h2>
-      <div class="tools" style="margin-top:0">
-        <label>모둠 <select id="gcount"></select></label>
-        <label>인원 <select id="mcount"><option value="0">끄기</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
-        <button id="shuffle">🎲 다시 섞기</button>
-      </div>
-      <div class="teams" id="teams"></div>
-      <p class="note" id="oddNote"></p>
-      <p class="note" style="margin:8px 0 6px">앞으로 12차례 (선공 흑)</p>
-      <div class="seq" id="seq"></div>
+    <div class="card" id="panel"></div>
+    <div class="card tools">
+      <button id="undo">↶ 되돌리기</button><button id="swap">다른 문제</button><button id="pass">차례 넘기기</button><button id="end">판 끝내기</button>
+      <label><input type="checkbox" id="thr" checked> 위험 알림</label>
     </div>
   </aside>
 </div>
 <script src="../js/engine.js"></script>
+<script src="../js/flow.js"></script>
 <script>
 {
-const E = window.OmokEngine;
-const $ = id => document.getElementById(id);
-const MODE_BTNS = [['sam','삼목 3×3'],['sa','사목 7×6 낙하'],['safree','사목 자유 6×6'],['omok:9','오목 9×9'],['omok:11','오목 11×11'],['omok:13','오목 13×13']];
-let key = 'sam', b, color = E.BLACK, hoverCol = -1, over = false;
-const name = c => c === E.BLACK ? '흑' : '백';
+const E = window.OmokEngine, F = window.OmokFlow, $ = id => document.getElementById(id);
+const QS = [
+  { q: '3 + 4 는 얼마일까요?', a: '7', ch: ['6', '7', '8', '9'], ci: 1 },
+  { q: '10 - 3 은 얼마일까요?', a: '7', ch: ['5', '6', '7', '13'], ci: 2 },
+  { q: '횡단보도 신호등이 빨간불일 때는?', a: '멈춰요', ch: ['건너요', '멈춰요', '뛰어요', '손을 흔들어요'], ci: 1 },
+  { q: '일주일은 며칠일까요?', a: '7일', ch: ['5일', '6일', '7일', '10일'], ci: 2 },
+  { q: '개구리가 어릴 때 부르는 이름은?', a: '올챙이' },
+  { q: '자음 ㄱ 의 이름은?', a: '기역', ch: ['니은', '기역', '디귿', '리을'], ci: 1 },
+  { q: '겨울 다음에 오는 계절은?', a: '봄', ch: ['봄', '여름', '가을', '겨울'], ci: 0 },
+  { q: '우리나라 국기의 이름은?', a: '태극기' },
+  { q: '하루는 몇 시간일까요?', a: '24시간', ch: ['12시간', '20시간', '24시간', '30시간'], ci: 2 },
+  { q: '곤충의 다리는 모두 몇 개일까요?', a: '6개', ch: ['4개', '6개', '8개', '10개'], ci: 1 },
+  { q: '5 + 5 는 얼마일까요?', a: '10' },
+  { q: '불이 났을 때 코와 입을 막으면 좋은 것은?', a: '젖은 수건', ch: ['젖은 수건', '종이컵', '모자', '장갑'], ci: 0 },
+  { q: '2 × 3 은 얼마일까요?', a: '6', ch: ['5', '6', '8', '9'], ci: 1 },
+  { q: '해가 뜨는 쪽은 어느 방향일까요?', a: '동쪽', ch: ['동쪽', '서쪽', '남쪽', '북쪽'], ci: 0 },
+  { q: '물이 꽁꽁 얼면 무엇이 될까요?', a: '얼음' },
+  { q: '다음 중 과일이 아닌 것은?', a: '당근', ch: ['사과', '바나나', '당근', '포도'], ci: 2 }
+];
+const MODE_OPTS = [['sam', '삼목 3×3 (1~2학년)'], ['sa', '사목 6×6 (3~4학년)'], ['omok:9', '오목 9×9 (5~6학년)'], ['omok:11', '오목 11×11'], ['omok:13', '오목 13×13'], ['sadrop', '사목 7×6 낙하']];
+$('mode').innerHTML = MODE_OPTS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+$('groups').innerHTML = [2,3,4,5,6,7,8].map(n => `<option value="${n}" ${n === 4 ? 'selected' : ''}>모둠 ${n}개</option>`).join('');
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const nm = c => c === E.BLACK ? '흑' : '백', cls = c => c === E.BLACK ? 'b' : 'w';
+let g, reveal = false, picked = -1, hoverCol = -1;
 
-function newGame(){
-  const [m, s] = key.split(':');
-  b = E.createBoard(m, s && +s); color = E.BLACK; over = false; hoverCol = -1;
-  const el = $('board');
-  el.style.gridTemplateColumns = `repeat(${b.cols},minmax(0,1fr))`;
-  el.style.setProperty('--ar', `${b.cols}/${b.rows}`);
+function start(){
+  const [mode, size] = $('mode').value.split(':');
+  g = F.createGame({ mode, size: size && +size, groups: +$('groups').value, members: +$('members').value, questions: QS });
+  reveal = false; picked = -1;
+  const b = g.board, el = $('board');
+  el.style.gridTemplateColumns = `repeat(${b.cols},minmax(0,1fr))`; el.style.setProperty('--ar', `${b.cols}/${b.rows}`);
   el.innerHTML = b.cells.map((_, i) => `<button class="cell" data-i="${i}" aria-label="${Math.floor(i/b.cols)+1}행 ${i%b.cols+1}열"></button>`).join('');
-  $('log').innerHTML = ''; $('logEmpty').hidden = false;
   render();
 }
+
 function render(){
+  const b = g.board, t = F.turn(g), over = g.phase === 'over';
+  document.body.dataset.turn = over ? (g.winner === E.WHITE ? 'w' : 'b') : cls(t.color);
+  /* 점수띠 */
+  $('score').innerHTML = [E.BLACK, E.WHITE].map(c => {
+    const list = c === E.BLACK ? g.lineup.black : g.lineup.white;
+    return `<div class="side ${cls(c)} ${!over && t.color === c ? 'on' : ''}"><span class="dot ${cls(c)}"></span><b>${nm(c)}</b><span>${list.map(x => x + '모둠').join(' · ')}</span><span class="n">정답 ${g.colorCorrect[c]}</span></div>`;
+  }).join('');
+  /* 판 */
   const last = E.lastMove(b), win = last && last.win ? last.win : [];
   const thr = $('thr').checked && !over ? E.threats(b) : [];
+  const placing = g.phase === 'place';
+  $('board').classList.toggle('placing', placing);
+  $('board').style.setProperty('--hov', t.color === E.BLACK ? '#1d1a18' : '#fff');
+  $('lock').hidden = placing || over;
   document.querySelectorAll('.cell').forEach(el => {
     const i = +el.dataset.i, r = Math.floor(i/b.cols), c = i % b.cols, v = b.cells[i];
     el.classList.toggle('on', !!v);
     el.classList.toggle('win', win.some(p => p.r === r && p.c === c));
     el.classList.toggle('last', !!last && last.r === r && last.c === c);
-    const t = thr.filter(p => p.r === r && p.c === c);
-    el.classList.toggle('threat', t.length > 0);
-    el.classList.toggle('tw', t.length > 0 && t.every(p => p.color === E.WHITE));
-    el.classList.toggle('col-hi', b.gravity && !over && c === hoverCol);
-    const has = el.firstChild;
-    if (v && !has) el.innerHTML = `<span class="stone ${v === 1 ? 'b' : 'w'}"></span>`;
-    if (!v && has) el.innerHTML = '';
+    const th = thr.filter(p => p.r === r && p.c === c);
+    el.classList.toggle('threat', th.length > 0); el.classList.toggle('tw', th.length > 0 && th.every(p => p.color === E.WHITE));
+    el.classList.toggle('col-hi', placing && b.gravity && c === hoverCol);
+    if (v && !el.firstChild) el.innerHTML = `<span class="stone ${cls(v)}"></span>`;
+    if (!v && el.firstChild) el.innerHTML = '';
   });
-  $('board').style.setProperty('--hov', color === E.BLACK ? '#1d1a18' : '#ffffff');
-  const dot = c => `<span class="dot ${c === 1 ? 'b' : 'w'}"></span>`;
-  if (last && last.win) $('status').innerHTML = `${dot(last.color)} ${name(last.color)} 승리! ${b.n}목 완성 (${last.win.length}개)`;
-  else if (over) $('status').innerHTML = `판이 가득 찼어요 — 무승부 (실제 게임에선 정답 수로 승부)`;
-  else $('status').innerHTML = `${dot(color)} ${name(color)} 차례 · ${E.MODES[b.mode].name} ${b.cols}×${b.rows} · ${b.n}목`;
+  renderPanel(t);
 }
-function play(r, c){
-  if (over) return;
-  const mv = E.place(b, color, r, c);
-  if (!mv) return;
-  const li = document.createElement('li');
-  li.innerHTML = `${name(mv.color)} ${mv.r+1}행 ${mv.c+1}열` + (mv.blocked ? '<span class="tag blk">막아냄!</span>' : '') + (mv.win ? '<span class="tag">승리</span>' : '');
-  $('log').append(li); $('log').scrollTop = 1e6; $('logEmpty').hidden = true;
-  if (mv.win || mv.full) over = true; else color = E.other(color);
-  render();
+
+function turnHead(t){
+  return `<div class="turn"><span class="dot ${cls(t.color)}"></span><div>${nm(t.color)} · ${t.group}모둠 차례<small>${t.student ? t.student + '번 학생이 풀고 놓아요' : '모둠이 함께 풀어요'}</small></div></div>`;
 }
+function renderPanel(t){
+  const p = $('panel'), item = F.question(g);
+  if (g.phase === 'question'){
+    const choice = F.isChoice(item);
+    p.innerHTML = turnHead(t) + `<p class="qtext">${esc(item.q)}</p>` + (choice
+      ? `<div class="choices">${item.ch.map((c, i) => `<button data-ch="${i}">${i + 1}. ${esc(c)}</button>`).join('')}</div>`
+      : reveal ? `<p class="ans">정답: <b>${esc(item.a)}</b></p><div class="row"><button class="main" data-j="1">⭕ 맞혔어요</button><button data-j="0">❌ 틀렸어요</button></div>`
+               : `<div class="row"><button class="main" data-reveal>정답 보기</button></div>`);
+  } else if (g.phase === 'place'){
+    p.innerHTML = turnHead(t) + `<p class="msg ok">정답! 🎉</p><p class="qtext" style="font-size:21px">판에서 ${nm(t.color)}돌을 놓을 ${g.board.gravity ? '열' : '칸'}을 고르세요.</p>`;
+  } else if (g.phase === 'wrong'){
+    p.innerHTML = turnHead(t) + `<p class="msg no">아쉬워요!</p><p class="ans">정답: <b>${esc(item.a)}</b></p><p class="note">이번 차례는 돌을 놓지 못해요.</p><div class="row"><button class="main" data-next>다음 차례 ▶</button></div>`;
+  } else renderResult(p);
+}
+function renderResult(p){
+  const why = { line: `${g.board.n}목 완성!`, full: '판이 가득 찼어요 — 맞힌 문제 수로 승부', ended: '판을 끝냈어요 — 맞힌 문제 수로 승부' }[g.outcome];
+  const head = g.winner ? `<div class="turn"><span class="dot ${cls(g.winner)}"></span><div>${nm(g.winner)} 승리!<small>${why}</small></div></div>` : `<div class="turn"><div>무승부<small>${why}</small></div></div>`;
+  const a = F.awards(g), mk = (label, list) => list.length ? `<span class="badge">${label} ${list.map(x => x + '모둠').join(', ')}</span>` : '';
+  const rows = g.lineup.order.map(x => { const s = g.stats[x]; return `<tr><td>${F.colorOfGroup(g, x) === E.BLACK ? '●' : '○'} ${x}모둠</td><td>${s.correct}/${s.asked}</td><td>${s.stones}</td><td>${s.blocks}</td></tr>`; }).join('');
+  p.innerHTML = head + `<div class="badges">${mk('🏆 정답왕', a.quizKing)}${mk('⭐ 결정적 한 수', a.decisive)}${mk('🛡 철벽 수비', a.wall)}</div>
+    <table><thead><tr><th>모둠</th><th>정답/문제</th><th>놓은 돌</th><th>막아냄</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="row"><button class="main" id="again">같은 편성으로 한 판 더</button></div>`;
+  $('again').onclick = () => {
+    const [mode, size] = $('mode').value.split(':');
+    g = F.createGame({ mode, size: size && +size, lineup: g.lineup, first: E.other(g.first), members: +$('members').value, questions: QS });
+    render();
+  };
+}
+
+$('panel').addEventListener('click', e => {
+  const btn = e.target.closest('button'); if (!btn || !g) return;
+  if (btn.dataset.ch !== undefined && g.phase === 'question'){
+    const i = +btn.dataset.ch, ok = F.check(g, i), item = F.question(g);
+    document.querySelectorAll('.choices button').forEach((x, k) => { x.disabled = true; if (k === item.ci) x.classList.add('ok'); else if (k === i) x.classList.add('no'); });
+    setTimeout(() => { F.answer(g, ok); render(); }, 650);
+  } else if (btn.hasAttribute('data-reveal')){ reveal = true; render(); }
+  else if (btn.dataset.j !== undefined){ F.answer(g, btn.dataset.j === '1'); reveal = false; render(); }
+  else if (btn.hasAttribute('data-next')){ F.next(g); render(); }
+});
 $('board').addEventListener('click', e => {
-  const el = e.target.closest('.cell'); if (!el) return;
-  const i = +el.dataset.i; play(Math.floor(i/b.cols), i % b.cols);
+  const el = e.target.closest('.cell'); if (!el || g.phase !== 'place') return;
+  const i = +el.dataset.i; if (F.place(g, Math.floor(i/g.board.cols), i % g.board.cols)){ reveal = false; render(); }
 });
 $('board').addEventListener('pointermove', e => {
-  if (!b.gravity) return;
-  const el = e.target.closest('.cell'); const c = el ? +el.dataset.i % b.cols : -1;
+  if (!g.board.gravity) return;
+  const el = e.target.closest('.cell'), c = el ? +el.dataset.i % g.board.cols : -1;
   if (c !== hoverCol){ hoverCol = c; render(); }
 });
-$('board').addEventListener('pointerleave', () => { if (hoverCol >= 0){ hoverCol = -1; render(); } });
-$('undo').onclick = () => {
-  const mv = E.undo(b); if (!mv) return;
-  over = false; color = mv.color; $('log').lastElementChild?.remove();
-  if (!b.moves.length) $('logEmpty').hidden = false; render();
-};
-$('reset').onclick = newGame;
+$('undo').onclick = () => { reveal = false; if (F.undo(g)) render(); };
+$('swap').onclick = () => { reveal = false; if (F.swapQuestion(g)) render(); };
+$('pass').onclick = () => { reveal = false; if (F.pass(g)) render(); };
+$('end').onclick = () => { if (F.endNow(g)) render(); };
 $('thr').onchange = render;
-$('auto').onclick = () => {
-  let guard = 400;
-  while (!over && guard--){
-    const wins = E.immediateWins(b, color), blocks = E.immediateWins(b, E.other(color)), legal = E.legalMoves(b);
-    const pool = wins.length ? wins : blocks.length && Math.random() < .7 ? blocks : legal;
-    const p = pool[Math.floor(Math.random() * pool.length)]; play(p.r, p.c);
-  }
-};
-$('modes').innerHTML = MODE_BTNS.map(([k, t]) => `<button data-k="${k}" aria-pressed="${k === key}">${t}</button>`).join('');
-$('modes').addEventListener('click', e => {
-  const btn = e.target.closest('button'); if (!btn) return;
-  key = btn.dataset.k; document.querySelectorAll('#modes button').forEach(x => x.setAttribute('aria-pressed', x === btn)); newGame();
+$('start').onclick = start;
+document.addEventListener('keydown', e => {
+  if (g && g.phase === 'question' && /^[1-4]$/.test(e.key)) document.querySelector(`[data-ch="${+e.key - 1}"]`)?.click();
+  if (g && g.phase === 'wrong' && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); F.next(g); render(); }
 });
-
-/* 모둠 편성 */
-$('gcount').innerHTML = [2,3,4,5,6,7,8].map(n => `<option ${n === 6 ? 'selected' : ''}>${n}</option>`).join('');
-function lineup(){
-  const L = E.makeLineup(+$('gcount').value), members = +$('mcount').value;
-  $('teams').innerHTML = `<div class="team b"><b>● 흑</b>${L.black.map(g => g + '모둠').join(' · ')}</div><div class="team w"><b>○ 백</b>${L.white.map(g => g + '모둠').join(' · ')}</div>`;
-  $('oddNote').textContent = L.order.length % 2 ? '모둠 수가 홀수라 백 모둠이 차례를 조금 더 자주 받아요.' : `섞은 순서: ${L.order.join(' → ')}`;
-  const t = E.createTurns(L, { first: E.BLACK, members }), seq = [E.currentTurn(t)];
-  for (let i = 0; i < 11; i++) seq.push(E.advanceTurn(t));
-  $('seq').innerHTML = seq.map(s => `<span class="chip ${s.color === 1 ? 'b' : 'w'}">${s.group}모둠${s.student ? ' · ' + s.student + '번' : ''}</span>`).join('');
-}
-$('shuffle').onclick = lineup; $('gcount').onchange = lineup; $('mcount').onchange = lineup;
-newGame(); lineup();
+start();
 }
 </script>
 </body>

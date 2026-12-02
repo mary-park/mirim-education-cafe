@@ -7,12 +7,12 @@
   const EMPTY = 0, BLACK = 1, WHITE = 2;
   const other = c => (c === BLACK ? WHITE : BLACK);
 
-  /* 판 모드 (기획서 3장) */
+  /* 판 모드 (기획서 3장). 선택지 순서 = 이 순서. 사목 기본은 자유 6×6, 낙하는 맨 뒤 */
   const MODES = {
     sam:    { id: 'sam',    name: '삼목',        rows: 3, cols: 3, n: 3, gravity: false },
-    sa:     { id: 'sa',     name: '사목',        rows: 6, cols: 7, n: 4, gravity: true  },
-    safree: { id: 'safree', name: '사목(자유)',  rows: 6, cols: 6, n: 4, gravity: false },
-    omok:   { id: 'omok',   name: '오목',        rows: 9, cols: 9, n: 5, gravity: false, sizes: [9, 11, 13] }
+    sa:     { id: 'sa',     name: '사목',        rows: 6, cols: 6, n: 4, gravity: false },
+    omok:   { id: 'omok',   name: '오목',        rows: 9, cols: 9, n: 5, gravity: false, sizes: [9, 11, 13] },
+    sadrop: { id: 'sadrop', name: '사목(낙하)',  rows: 6, cols: 7, n: 4, gravity: true  }  // 선택지 맨 뒤 (저학년에게 어려움)
   };
   const DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]]; // 가로 · 세로 · 대각선 ↘ · 대각선 ↙
 
