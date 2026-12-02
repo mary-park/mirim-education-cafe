@@ -178,6 +178,10 @@ textarea{min-height:130px;resize:vertical;font-size:14px}
 .team .adj{display:grid;gap:2px}
 .team .adj button{border:0;background:rgba(0,0,0,.07);border-radius:6px;width:26px;height:21px;font-size:13px;line-height:1;padding:0}
 .menu{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.menu button:disabled{opacity:.4;cursor:not-allowed}
+.resume{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 4px;padding:12px 14px;border-radius:14px;background:#FFF3D6;border:2px dashed #E0B24E;font-weight:700}
+.resume[hidden]{display:none}
+.resume span{flex:1 1 100%}
 .menu button{border:0;background:rgba(0,0,0,.06);border-radius:11px;min-height:42px;font-weight:700;font-size:14px}
 #log{flex:1;overflow:auto;font-size:13px;line-height:1.45;min-height:60px}
 #log p{margin:0 0 4px;padding-bottom:4px;border-bottom:1px dashed rgba(0,0,0,.12)}
@@ -316,6 +320,7 @@ textarea{min-height:130px;resize:vertical;font-size:14px}
       <div class="row"><label>경쟁 카드</label><div class="seg" id="segCompete"></div></div>
       <div class="row"><label>보기 순서</label><div class="seg" id="segShuffle"></div></div>
       <div class="row"><label>소리</label><div class="seg" id="segSound"></div></div>
+      <div class="resume" id="resumeBox" hidden><span id="resumeInfo"></span><button class="btn" id="resumeBtn">▶ 이어 하기</button><button class="btn ghost" id="discardBtn">버리고 새로 시작</button></div>
       <button class="btn big start" id="startBtn">게임 시작</button>
       <p class="note-s">경쟁 카드를 켜면 다른 팀 점수 가져오기·자리 바꾸기 보상이 나와요. 보기 순서를 '매번 섞기'로 두면 같은 문제도 나올 때마다 보기 자리가 바뀌어요. 설정은 이 브라우저에 기억돼요.</p>
     </div>
@@ -330,6 +335,7 @@ textarea{min-height:130px;resize:vertical;font-size:14px}
     <div class="sbox menu">
       <button id="mSound">🔊 소리 켜짐</button>
       <button id="mRules">📖 칸 설명</button>
+      <button id="mUndo" title="방금 한 팀의 차례를 시작하기 전으로 되돌려요">↶ 되돌리기</button>
       <button id="mSkip">⏭ 턴 넘기기</button>
       <button id="mEnd">🏁 게임 끝내기</button>
       <button id="mFull">⛶ 전체 화면</button>
@@ -773,16 +779,49 @@ document.addEventListener('pointerdown',audio,{once:true});
 /* ===== 게임 상태 ===== */
 let G=null;
 const team=()=>G.teams[G.cur];
+/* ===== 되돌리기 · 이어 하기 =====
+   팀 차례가 시작될 때(주사위 굴리기 직전)마다 그 순간을 기록해요.
+   되돌리기를 누르면 바로 앞 팀이 주사위를 굴리기 전으로 돌아가요. 점수를 손으로 고친 것도 한 단계로 기록돼요. */
+const KEY_GAME='eduCafe.dice.game.v1';
+function snap(){return JSON.stringify({teams:G.teams.map(t=>({pos:t.pos,score:t.score,shield:t.shield,star:t.star,skip:t.skip,extra:t.extra})),cur:G.cur,round:G.round,pot:G.pot})}
+function saveGame(){if(!G||G.over)return;store.set(KEY_GAME,{v:1,themeKey:G.themeKey,diff:G.diff,opt:G.opt,tiles:G.tiles,teams:G.teams,cur:G.cur,round:G.round,maxRound:G.maxRound,pot:G.pot,items:G.items,deck:G.deck,hist:G.hist,log:[...$$('#log p')].slice(0,40).map(p=>p.textContent)})}
+function checkpoint(){if(!G||G.over)return;const s=snap();if(G.hist[G.hist.length-1]!==s){G.hist.push(s);if(G.hist.length>80)G.hist.shift()}saveGame();updUndo()}
+function updUndo(){const b=$('#mUndo');if(b)b.disabled=!G||G.over||G.busy||G.hist.length<2&&(G.hist[0]===snap())}
+function applySnap(s){const o=JSON.parse(s);o.teams.forEach((x,k)=>Object.assign(G.teams[k],x));G.cur=o.cur;G.round=o.round;G.pot=o.pot}
+function undo(){
+ if(!G||G.over||G.busy||!$('#modal').hidden||!G.hist.length)return;
+ let s=G.hist[G.hist.length-1];
+ if(s===snap()){if(G.hist.length<2)return;G.hist.pop();s=G.hist[G.hist.length-1]}
+ applySnap(s);hl(null);refreshTurn();say(`↶ 되돌렸어요. ${team().pawn} ${team().name} 차례예요.`);toast('↶ 한 차례 되돌렸어요');saveGame();updUndo();
+}
+function clearSaved(){try{localStorage.removeItem(KEY_GAME)}catch(e){}}
+function showResume(){
+ const g=store.get(KEY_GAME,null),box=$('#resumeBox');if(!box)return;
+ if(!g||!g.tiles||!THEMES[g.themeKey]||!LAYOUTS[g.diff]){box.hidden=true;return}
+ const lead=[...g.teams].sort((a,b)=>b.score-a.score)[0];
+ $('#resumeInfo').textContent=`진행 중인 게임이 있어요 · ${THEMES[g.themeKey].title} · ${g.round}${g.maxRound?' / '+g.maxRound:''} 라운드 · 1등 ${lead.name} ${lead.score}점`;
+ box.hidden=false;
+}
+function resumeGame(){
+ const g=store.get(KEY_GAME,null);if(!g||!THEMES[g.themeKey]||!LAYOUTS[g.diff]){showResume();return}
+ G=Object.assign({},g,{theme:THEMES[g.themeKey],L:LAYOUTS[g.diff],busy:false,over:false,hist:g.hist||[]});
+ $('#setup').hidden=true;$('#game').hidden=false;$('#log').innerHTML='';
+ (g.log||[]).slice().reverse().forEach(m=>{const p=document.createElement('p');p.textContent=m;$('#log').prepend(p)});
+ $('#mapName').innerHTML=`${G.theme.emoji} ${esc(G.theme.title)}<small>${G.L.name} · ${G.L.tiles.length}칸 · ${G.items.length}문항</small>`;
+ renderBoard();fit();renderSide();refreshTurn();
+ say(`▶ 이어서 시작해요. ${team().pawn} ${team().name} 차례예요.`);checkpoint();window.scrollTo(0,0);
+}
 function startGame(){
  const th=THEMES[S.theme],L=LAYOUTS[S.diff],items=currentItems();
  if(!items.length){toast('문제 세트를 먼저 골라 주세요.');return}
  G={theme:th,L,diff:S.diff,opt:{timer:S.timer,compete:S.compete,hidden:S.hidden},tiles:buildTiles(th,L),
   teams:Array.from({length:S.teams},(_,k)=>({name:(S.names[k]||'').trim()||`${k+1}모둠`,pawn:th.pawns[k],color:TEAMC[k],pos:0,score:0,shield:0,star:false,skip:0,extra:false})),
-  cur:0,round:1,maxRound:S.rounds,pot:S.diff==='easy'?0:100,items,deck:[],busy:false,over:false};
+  cur:0,round:1,maxRound:S.rounds,pot:S.diff==='easy'?0:100,items,deck:[],busy:false,over:false,themeKey:S.theme,hist:[]};
  $('#setup').hidden=true;$('#game').hidden=false;$('#log').innerHTML='';
  $('#mapName').innerHTML=`${th.emoji} ${esc(th.title)}<small>${L.name} · ${L.tiles.length}칸 · ${items.length}문항</small>`;
  renderBoard();fit();renderSide();refreshTurn();
  say(`${team().pawn} ${team().name}부터 출발해요! 주사위를 굴려 주세요.`);
+ checkpoint();
  window.scrollTo(0,0);
 }
 function renderBoard(){
@@ -846,13 +885,13 @@ function renderSide(){
  $('#teams').innerHTML=G.teams.map((t,k)=>`<div class="team${k===G.cur&&!G.over?' cur':''}" style="--c:${t.color}"><span class="tp">${t.pawn}</span><div><b>${esc(t.name)}</b><small>${esc(badges(t))}</small></div><span class="ts">${t.score}</span><div class="adj"><button data-adj="${k}" data-d="10" aria-label="${esc(t.name)} 10점 더하기">+</button><button data-adj="${k}" data-d="-10" aria-label="${esc(t.name)} 10점 빼기">−</button></div></div>`).join('');
  $('#mSound').textContent=S.sound?'🔊 소리 켜짐':'🔇 소리 꺼짐';
 }
-$('#teams').onclick=e=>{const b=e.target.closest('[data-adj]');if(!b)return;const t=G.teams[+b.dataset.adj];t.score=Math.max(0,t.score+(+b.dataset.d));renderSide()};
+$('#teams').onclick=e=>{const b=e.target.closest('[data-adj]');if(!b)return;const t=G.teams[+b.dataset.adj];if(!G.busy)checkpoint();t.score=Math.max(0,t.score+(+b.dataset.d));renderSide();if(!G.busy)checkpoint();else saveGame()};
 function refreshTurn(){
  const t=team();
  $('#roundTxt').textContent=G.maxRound?`${G.round} / ${G.maxRound} 라운드`:`${G.round} 라운드`;
  const tt=$('#turnTxt');tt.style.setProperty('--c',t.color);tt.textContent=`${t.pawn} ${t.name} 차례`;
  $('#rollBtn').disabled=G.busy||G.over;
- renderSide();placePawns();updatePot();
+ renderSide();placePawns();updatePot();updUndo();
 }
 function updatePot(){if(!G)return;const p=$('#potBox');if(p)p.textContent=`💰 ${G.theme.sp.p[0]} ${G.pot}점`;$$('[data-pot]').forEach(el=>el.textContent=G.pot+'점')}
 function say(m){$('#msg')&&($('#msg').textContent=m);const p=document.createElement('p');p.textContent=m;$('#log').prepend(p)}
@@ -880,7 +919,7 @@ function useShield(t){if(t.shield>0){t.shield--;renderSide();return true}return 
 /* ===== 차례 ===== */
 async function roll(){
  if(!G||G.busy||G.over)return;
- G.busy=true;audio();$('#rollBtn').disabled=true;hl(null);
+ G.busy=true;audio();$('#rollBtn').disabled=true;hl(null);updUndo();
  const t=team(),die=$('#die'),v=1+rnd(6);
  clearTop();die.classList.remove('rolling');void die.offsetWidth;die.classList.add('rolling');
  cubeTo(v,2+rnd(2),1150);
@@ -894,12 +933,12 @@ async function roll(){
 async function nextTurn(){
  if(G.over)return;
  const t=team();
- if(t.extra){t.extra=false;say(`${t.pawn} ${t.name} 한 번 더 굴려요!`);G.busy=false;refreshTurn();return}
+ if(t.extra){t.extra=false;say(`${t.pawn} ${t.name} 한 번 더 굴려요!`);G.busy=false;refreshTurn();checkpoint();return}
  advance();
  let guard=0;
  while(!G.over&&team().skip>0&&guard++<12){const s=team();s.skip--;refreshTurn();say(`${s.pawn} ${s.name}은(는) ${G.tiles[s.pos].name}에서 한 턴 쉬어요.`);toast(`💤 ${s.name} 쉬는 차례`);await sleep(1400);advance()}
  if(G.over)return;
- G.busy=false;refreshTurn();
+ G.busy=false;refreshTurn();checkpoint();
 }
 function advance(){G.cur=(G.cur+1)%G.teams.length;if(G.cur===0){G.round++;if(G.maxRound&&G.round>G.maxRound){G.round=G.maxRound;endGame()}}}
 async function resolve(t){
@@ -1035,7 +1074,7 @@ async function eventCard(t){
 
 /* ===== 끝 ===== */
 function endGame(){
- G.over=true;G.busy=false;hl(null);renderSide();$('#rollBtn')&&($('#rollBtn').disabled=true);sfx.end();
+ clearSaved();G.over=true;G.busy=false;hl(null);renderSide();$('#rollBtn')&&($('#rollBtn').disabled=true);sfx.end();
  const r=[...G.teams].sort((a,b)=>b.score-a.score);let place=0,last=null;
  const md=['🥇','🥈','🥉'];
  openModal(`<div class="note"><div class="nic">🏆</div><h3>${esc(G.theme.title)} 여행 끝!</h3><ol class="rank">${r.map((t,i)=>{if(t.score!==last){place=i;last=t.score}return`<li style="--c:${t.color}"><span class="md">${md[place]||place+1+'등'}</span><span class="pp">${t.pawn}</span><b>${esc(t.name)}</b><span class="sc">${t.score}</span></li>`}).join('')}</ol>
@@ -1044,14 +1083,17 @@ function endGame(){
  const ch=[...G.theme.pawns,...G.theme.deco];
  for(let i=0;i<40;i++){const s=document.createElement('span');s.className='confetti';s.textContent=ch[rnd(ch.length)];s.style.cssText=`left:${rnd(100)}vw;animation-duration:${2.5+Math.random()*2.5}s;animation-delay:${Math.random()*1.2}s;--dx:${rnd(200)-100}px;--r:${rnd(720)-360}deg`;document.body.appendChild(s);setTimeout(()=>s.remove(),6500)}
 }
-function goHome(){G=null;closeModal();$('#game').hidden=true;$('#setup').hidden=false;renderSetup();window.scrollTo(0,0)}
+function goHome(){G=null;closeModal();$('#game').hidden=true;$('#setup').hidden=false;renderSetup();showResume();window.scrollTo(0,0)}
 function confirmBox(title,text,yes){return new Promise(r=>{openModal(`<div class="note"><h3>${esc(title)}</h3><p>${esc(text)}</p><div class="judge"><button class="btn big" id="cy">${esc(yes)}</button><button class="btn big ghost" id="cn">취소</button></div></div>`,'n');$('#cy').onclick=()=>{closeModal();r(true)};$('#cn').onclick=()=>{closeModal();r(false)}})}
+$('#mUndo').onclick=undo;
+$('#resumeBtn').onclick=()=>{audio();resumeGame()};
+$('#discardBtn').onclick=()=>{clearSaved();showResume()};
 $('#mSound').onclick=()=>{S.sound=!S.sound;save();renderSide();if(S.sound){audio();sfx.card()}};
 $('#mRules').onclick=()=>{if(!$('#modal').hidden)return;const th=G.theme,used=[...new Set(G.L.tiles)];
  openModal(`<div class="note"><h3>📖 칸 설명</h3><ul class="rules">${used.map(ty=>`<li><span class="lg" style="background:${TYBG[ty]}">${ty==='q'?th.deco[0]:th.sp[ty][1]}</span><span><b>${esc(ty==='q'?'퀴즈 칸':th.sp[ty][0])}</b><span>${typeDesc(ty,G.diff,G.L.back)}</span></span></li>`).join('')}</ul><p>맞히면 보상 카드 3장 중 1장을 골라요. 점수 카드는 늘 1장 들어 있어요.</p><button class="btn big" id="nOk" data-primary>닫기</button></div>`,'n');$('#nOk').onclick=closeModal};
 $('#mSkip').onclick=async()=>{if(!G||G.busy||G.over||!$('#modal').hidden)return;G.busy=true;say(`${team().name} 차례를 넘겼어요.`);team().extra=false;await nextTurn()};
 $('#mEnd').onclick=async()=>{if(!G||G.over||G.busy||!$('#modal').hidden)return;if(await confirmBox('게임을 끝낼까요?','지금 점수로 순위를 발표해요.','끝내고 순위 보기'))endGame()};
-$('#mHome').onclick=async()=>{if(!$('#modal').hidden&&!G?.over)return;if(G&&!G.over&&!(await confirmBox('처음 화면으로 갈까요?','진행 중인 게임은 저장되지 않아요.','처음 화면으로')))return;goHome()};
+$('#mHome').onclick=async()=>{if(!$('#modal').hidden&&!G?.over)return;if(G&&!G.over&&!(await confirmBox('처음 화면으로 갈까요?','진행 중인 게임은 저장돼요. 처음 화면에서 이어 하기를 누르면 계속할 수 있어요.','처음 화면으로')))return;goHome()};
 
 /* ===== 키보드 ===== */
 document.addEventListener('keydown',e=>{
@@ -1065,7 +1107,8 @@ document.addEventListener('keydown',e=>{
  if(G&&!$('#game').hidden&&(e.key===' '||e.key==='Enter')&&!e.target.closest('button')){e.preventDefault();roll()}
 });
 
-renderSetup();
+renderSetup();showResume();
+window.__dice={get G(){return G}};
 }
 </script>
 </body>
