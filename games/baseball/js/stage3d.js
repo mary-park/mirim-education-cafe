@@ -1,4 +1,4 @@
-/* 홈런! 퀴즈 베이스볼 (A10) · stage3d.js — 3D 경기장·캐릭터·카메라·연출 (Three.js r128, 셀 셰이딩) */
+/* 홈런! 야구 퀴즈 (A10) · stage3d.js — 3D 경기장·캐릭터·카메라·연출 (Three.js r128, 셀 셰이딩) */
 /* ---------- 3D 경기장 (Three.js r128, 셀 셰이딩) ---------- */
 const S3 = (() => {
   const api = {ok:false, reset(){}, setCast(){}, placeZone(){}, play: async()=>{}, skip(){}, cheer(){}};
@@ -53,7 +53,7 @@ const S3 = (() => {
   const R_FENCE = 80;
   const adTex = canvasTex(2048, 128, (g,w,h) => {
     g.fillStyle = '#174a30'; g.fillRect(0,0,w,h); g.font = 'bold 64px Jua, sans-serif'; g.textBaseline = 'middle';
-    const words = ['EDU CAFE LEAGUE','홈런! 퀴즈 베이스볼','에듀케이션 카페','PLAY BALL!'];
+    const words = ['EDU CAFE LEAGUE','홈런! 야구 퀴즈','에듀케이션 카페','PLAY BALL!'];
     let x = 20; words.forEach((t,i) => { g.fillStyle = i%2 ? '#ffd23f' : '#ffffff'; g.fillText(t, x, h/2+4); x += g.measureText(t).width + 90; });
   }, 3, 1);
   adTex.repeat.set(-3, 1);

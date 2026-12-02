@@ -314,9 +314,10 @@ textarea{min-height:130px;resize:vertical;font-size:14px}
       <div class="row"><label>제한 시간</label><div class="seg" id="segTimer"></div></div>
       <div class="row"><label>보상 카드</label><div class="seg" id="segHidden"></div></div>
       <div class="row"><label>경쟁 카드</label><div class="seg" id="segCompete"></div></div>
+      <div class="row"><label>보기 순서</label><div class="seg" id="segShuffle"></div></div>
       <div class="row"><label>소리</label><div class="seg" id="segSound"></div></div>
       <button class="btn big start" id="startBtn">게임 시작</button>
-      <p class="note-s">경쟁 카드를 켜면 다른 팀 점수 가져오기·자리 바꾸기 보상이 나와요. 설정은 이 브라우저에 기억돼요.</p>
+      <p class="note-s">경쟁 카드를 켜면 다른 팀 점수 가져오기·자리 바꾸기 보상이 나와요. 보기 순서를 '매번 섞기'로 두면 같은 문제도 나올 때마다 보기 자리가 바뀌어요. 설정은 이 브라우저에 기억돼요.</p>
     </div>
   </div>
 </section>
@@ -556,7 +557,7 @@ const SAMPLES={
 const sampleItems=k=>SAMPLES[k].rows.map(r=>({q:r[0],a:r[r[1]+1],ch:r.slice(2),ci:r[1]-1}));
 
 /* ===== 설정 ===== */
-const DEF={theme:'christmas',diff:'easy',teams:4,rounds:10,timer:0,hidden:false,compete:true,sound:true,choice:'auto',names:['1모둠','2모둠','3모둠','4모둠','5모둠','6모둠']};
+const DEF={theme:'christmas',diff:'easy',teams:4,rounds:10,timer:0,hidden:false,compete:true,shuffle:true,sound:true,choice:'auto',names:['1모둠','2모둠','3모둠','4모둠','5모둠','6모둠']};
 const S=Object.assign({},DEF,store.get('eduCafe.dice.cfg.v1',{}));
 if(!THEMES[S.theme])S.theme='christmas'; if(!LAYOUTS[S.diff])S.diff='easy';
 const save=()=>store.set('eduCafe.dice.cfg.v1',S);
@@ -698,7 +699,7 @@ function renderSetup(){
  seg('segTimer',[[0,'끄기'],[20,'20초'],[30,'30초'],[60,'60초']],'timer');
  seg('segHidden',[['false','보고 고르기'],['true','뒤집어 고르기']],'hidden');
  seg('segCompete',[['true','켜기'],['false','끄기']],'compete');
- seg('segSound',[['true','켜기'],['false','끄기']],'sound');
+ seg('segShuffle',[['true','매번 섞기'],['false','저장된 순서']],'shuffle');seg('segSound',[['true','켜기'],['false','끄기']],'sound');
  renderNames();
 }
 function renderNames(){
@@ -959,7 +960,7 @@ function ask(t,tile,sub){return new Promise(done=>{
  const finish=ok=>{if(finished)return;finished=true;clearInterval(timer);const sh=$('.sheet');if(sh)sh.insertAdjacentHTML('beforeend',`<div class="stamp ${ok?'ok':'no'}">${ok?'정답!':'아쉬워요'}</div>`);(ok?sfx.good:sfx.bad)();setTimeout(()=>{closeModal();say(`${t.pawn} ${t.name} ${ok?'정답!':'아쉽게 틀렸어요.'} (정답: ${it.a})`);done(ok)},ok?1000:1900)};
  const render=()=>{
   clearInterval(timer);
-  const mc=!!(it.opts&&it.opts.length>=2),opts=mc?(it.shuffleOpts?shuffle(it.opts):it.opts.slice()):[];
+  const mc=!!(it.opts&&it.opts.length>=2),opts=mc?((it.shuffleOpts||S.shuffle)?shuffle(it.opts):it.opts.slice()):[];
   openModal(`<div class="qhead"><span class="tag">${tile.icon} ${esc(tile.name)}</span><span class="sub">${esc(sub)}</span><span class="who" style="--c:${t.color}">${t.pawn} ${esc(t.name)}</span></div>
    ${G.opt.timer?`<div class="timer" id="timer"><i id="tbar"></i></div><div class="tmsg" id="tmsg"></div>`:''}
    ${it.img&&/^(https?:|data:image\/)/i.test(it.img)?`<img class="qimg" src="${esc(it.img)}" alt="문제 그림">`:''}${it.q?`<div class="qtext">${esc(it.q)}</div>`:''}

@@ -1,6 +1,6 @@
 /* 에듀케이션 카페 · 공통 문제 라이브러리 (EduQSet)
  *
- * 모든 수업 게임(골든벨·월척 낚시·선물 상자·주사위 여행·홈런! 퀴즈 베이스볼)이 같은 문제 표 형식을 씁니다.
+ * 모든 수업 게임(골든벨·월척 낚시·선물 상자·주사위 여행·홈런! 야구 퀴즈)이 같은 문제 표 형식을 씁니다.
  * 형식 설명: shared/qset/README.md
  *
  *   표준 열 순서:  문제 | 정답 | 보기1 | 보기2 | 보기3 | 보기4 | 그림 주소 | 힌트
@@ -480,7 +480,7 @@
   // 게임 문항 [{q,a,ch?,ci?,img?,hint?}] → 머리글 포함 표준 탭 표 (그림 파일로 넣은 data: 그림은 빼고)
   function itemsToTsv(items) {
     var body = (items || []).filter(function (x) { return x && (x.q || x.img); }).map(function (x) {
-      // 다른 모양의 문항도 받기: {opts:[…]} (게임 안 형식), {w:[오답…]} (베이스볼·옛 형식)
+      // 다른 모양의 문항도 받기: {opts:[…]} (게임 안 형식), {w:[오답…]} (야구 퀴즈·옛 형식)
       if (!Array.isArray(x.ch) && Array.isArray(x.opts) && x.opts.length) x = Object.assign({}, x, { ch: x.opts.slice(0, 4), ci: x.opts.indexOf(x.a) });
       else if (!Array.isArray(x.ch) && Array.isArray(x.w) && x.w.filter(Boolean).length) {
         // 정답 자리는 문제 글자로 정해 늘 같은 곳에 둠 (복사할 때마다 바뀌지 않게, 모두 ①이 되지 않게)

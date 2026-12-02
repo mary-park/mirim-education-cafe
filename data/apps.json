@@ -401,7 +401,7 @@
     },
     {
       "id": "baseball",
-      "name": "홈런! 퀴즈 베이스볼",
+      "name": "홈런! 야구 퀴즈",
       "floor": "class",
       "status": "brewing",
       "cover": "assets/img/apps/baseball-cover.webp",
