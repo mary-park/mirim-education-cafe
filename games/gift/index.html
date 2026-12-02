@@ -213,7 +213,7 @@ textarea{min-height:150px;font-size:15px;resize:vertical}
       <input type="file" id="xlsFile" accept=".xlsx,.xls,.csv,.tsv,.txt,.json" hidden>
       <div class="pastebox hidden" id="pasteWrap">
         <input type="text" id="pasteTitle" placeholder="세트 이름 (예: 4학년 과학 – 물의 상태 변화)" maxlength="40">
-        <textarea id="pasteBox" data-eq-mount placeholder="엑셀·구글 시트에서 복사해 붙여넣으세요.&#10;열 순서: 문제 | 정답 | 보기1 | 보기2 | 보기3 | 보기4 | 그림 주소&#10;&#10;예)&#10;우리나라의 수도는?	서울&#10;다음 중 곤충이 아닌 것은?	3	개미	나비	거미	메뚜기"></textarea>
+        <textarea id="pasteBox" data-eq-mount placeholder="엑셀·구글 시트에서 복사해 붙여넣으세요.&#10;열 순서: 문제 | 정답 | 보기1 | 보기2 | 보기3 | 보기4 | 그림 주소 | 힌트&#10;&#10;예)&#10;우리나라의 수도는?	서울&#10;다음 중 곤충이 아닌 것은?	3	개미	나비	거미	메뚜기"></textarea>
         <div class="btnrow"><button class="btn honey" id="pasteSave">내 세트로 저장</button></div>
         <p class="note">문제·정답 2열만 있으면 정답 공개형, 보기 4칸을 채우면 객관식이에요. 객관식 정답은 보기 번호(1~4)나 보기 글자로 적어요. 골든벨 퀴즈와 같은 양식이에요.</p>
       </div>
@@ -415,16 +415,7 @@ $('#xlsFile').addEventListener('change',async e=>{
     toast(`${made}개 세트, ${total}문제를 가져왔어요${bad?` (객관식 정답 확인 필요 ${bad}개)`:''}`);
   }catch(err){console.error(err);toast('파일을 읽지 못했어요. 인터넷 연결을 확인하거나, 엑셀에서 복사해 붙여넣기를 써 주세요')}
 });
-$('#getTemplate').addEventListener('click',async()=>{
-  const rows=[['문제','정답','보기1','보기2','보기3','보기4','그림 주소'],
-    ['우리나라의 수도는?','서울','','','','',''],
-    ['다음 중 곤충이 아닌 것은?','3','개미','나비','거미','메뚜기',''],
-    ['그림 속 동물의 이름은?','판다','','','','','https://예시-그림-주소.png']];
-  try{const X=await loadXlsx();const wb=X.utils.book_new();const ws=X.utils.aoa_to_sheet(rows);
-    ws['!cols']=[{wch:40},{wch:12},{wch:12},{wch:12},{wch:12},{wch:12},{wch:30}];
-    X.utils.book_append_sheet(wb,ws,'문제');X.writeFile(wb,'문제세트_양식.xlsx');toast('양식을 받았어요. 시트를 여러 개 만들면 세트도 여러 개로 들어가요');
-  }catch(e){try{await navigator.clipboard.writeText(rows.map(r=>r.join('\t')).join('\n'));toast('양식을 내려받지 못해 표를 복사했어요. 엑셀 A1에 붙여넣으세요')}catch(_){toast('양식을 내려받지 못했어요')}}
-});
+$('#getTemplate').addEventListener('click',async()=>{const r=await EduQSet.downloadTemplate();toast(EduQSet.TEMPLATE_MSG[r])});
 $('#togglePaste').addEventListener('click',()=>{$('#pasteWrap').classList.toggle('hidden');if(!$('#pasteWrap').classList.contains('hidden'))$('#pasteTitle').focus()});
 $('#pasteSave').addEventListener('click',()=>{
   const rows=parseTable($('#pasteBox').value);

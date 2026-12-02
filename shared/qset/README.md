@@ -48,6 +48,7 @@
 ```html
 <script src="../../shared/qset/qset.js"></script>
 <textarea id="pasteBox" data-eq-mount></textarea>   <!-- AI 요청문 복사 · 표 머리글 복사 · 자동 변환이 붙음 -->
+<!-- 게임에 따로 '양식 받기' 단추가 없으면 data-eq-template 을 더하면 도구 줄에 '📄 양식 받기'가 생김 -->
 ```
 
 ```js
@@ -57,16 +58,18 @@ EduQSet.parse(text)      // → { items:[{q,a,ch,ci,img,hint}], header, problems
 EduQSet.normalize(text)  // → { tsv, count, problems }
 EduQSet.aiPrompt({ topic, grade, count, type:'mix'|'choice'|'short', extra })
 EduQSet.listSets()       // 저장된 '내 세트' 목록
+EduQSet.downloadTemplate()   // 양식 파일 '에듀케이션카페_문제양식.xlsx' (8열, 예시 3줄) → "file"|"copied"|"fail"
+EduQSet.copyItems(items)     // 세트를 머리글 포함 8열 탭 표로 복사 (엑셀용 복사)
 ```
 
 ## 5. 게임별 연결 상태
 
-| 게임 | 붙여넣기·엑셀 해석 | 붙여넣기 칸 도구 |
-|---|---|---|
-| 골든벨 퀴즈 | `EduQSet.parseTable` + `EduQSet.rowsToItems` | ✔ |
-| 월척 낚시 퀴즈 | 〃 | ✔ |
-| 이번에는 선물입니다! | 〃 | ✔ |
-| 주사위 퀴즈 여행 | 〃 (`requireAnswer`) | ✔ |
-| 홈런! 퀴즈 베이스볼 | `EduQSet.parse` → `QSET.item` | ✔ |
+| 게임 | 붙여넣기·엑셀 해석 | 양식 받기 | 엑셀용 복사 | 붙여넣기 칸 도구 |
+|---|---|---|---|---|
+| 골든벨 퀴즈 | `EduQSet.parseTable` + `EduQSet.rowsToItems` | `downloadTemplate` | `copyItems` | ✔ |
+| 월척 낚시 퀴즈 | 〃 | 〃 | 〃 | ✔ |
+| 이번에는 선물입니다! | 〃 | 〃 | (단추 없음) | ✔ |
+| 주사위 퀴즈 여행 | 〃 (`requireAnswer`) | 〃 | (단추 없음) | ✔ |
+| 홈런! 퀴즈 베이스볼 | `EduQSet.parse` → `QSET.item` | 도구 줄 단추 | (단추 없음) | ✔ |
 
 게임 안의 `parseTable()`·`rowsToItems()`는 이 모듈을 부르는 한 줄짜리 연결 함수만 남아 있습니다. 해석 규칙을 바꿀 때는 **qset.js 한 곳만** 고치면 됩니다.

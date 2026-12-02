@@ -368,13 +368,19 @@
     var aiBtn = el("button", { type: "button", title: "ChatGPT·Gemini 등에 붙여넣을 요청문을 복사해요" }, "🤖 AI 요청문 복사");
     var fmtBtn = el("button", { type: "button", title: "표준 표 형식을 복사해요 (엑셀·구글 시트에 붙여넣기)" }, "📑 표 머리글 복사");
     var note = el("span", { "class": "eq-note" }, "AI가 준 표도 그대로 붙여넣으면 돼요");
-    bar.appendChild(aiBtn); bar.appendChild(fmtBtn); bar.appendChild(note);
+    bar.appendChild(aiBtn); bar.appendChild(fmtBtn);
+    if (options.template || textarea.hasAttribute("data-eq-template")) {
+      var tplBtn = el("button", { type: "button", title: "엑셀 양식 파일(.xlsx)을 받아요" }, "📄 양식 받기");
+      tplBtn.addEventListener("click", function () { downloadTemplate().then(function (r) { showMsg(msg, TEMPLATE_MSG[r], r === "fail"); }); });
+      bar.appendChild(tplBtn);
+    }
+    bar.appendChild(note);
     var msg = el("div", { "class": "eq-msg", "aria-live": "polite" }); msg.hidden = true;
     textarea.parentNode.insertBefore(bar, textarea);
     textarea.parentNode.insertBefore(msg, textarea.nextSibling);
     aiBtn.addEventListener("click", openAiDialog);
     fmtBtn.addEventListener("click", function () {
-      copyText(COLS.join("\t") + "\n" + "우리나라의 수도는?\t서울\n다음 중 곤충이 아닌 것은?\t3\t개미\t나비\t거미\t메뚜기").then(function (ok) {
+      copyText(TEMPLATE_ROWS.slice(0, 3).map(function (r) { return r.join("\t"); }).join("\n")).then(function (ok) {
         showMsg(msg, ok ? "머리글과 예시 2줄을 복사했어요. 엑셀·구글 시트 A1 칸에 붙여넣고 이어서 쓰세요." : "복사하지 못했어요.", !ok);
       });
     });
@@ -426,11 +432,70 @@
     return { items: items, header: !!kinds, bad: bad, noAns: items.filter(function (x) { return !x.a; }).length };
   }
 
+  /* ---------- 양식 받기 · 엑셀용 복사 (다섯 게임 같은 양식) ---------- */
+
+  var TEMPLATE_ROWS = [
+    COLS.slice(),
+    ["우리나라의 수도는?", "서울", "", "", "", "", "", "ㅅㅇ"],
+    ["다음 중 곤충이 아닌 것은?", "3", "개미", "나비", "거미", "메뚜기", "", "다리가 8개"],
+    ["그림 속 동물의 이름은?", "판다", "", "", "", "", "https://예시-그림-주소.png", ""]
+  ];
+  var COL_WIDTHS = [40, 12, 12, 12, 12, 12, 30, 16];
+  var XLSX_SRC = "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
+  var xlsxP = null;
+  function loadXlsx() {
+    if (window.XLSX) return Promise.resolve(window.XLSX);
+    return xlsxP || (xlsxP = new Promise(function (res, rej) {
+      var sc = document.createElement("script"); sc.src = XLSX_SRC;
+      sc.onload = function () { res(window.XLSX); };
+      sc.onerror = function () { xlsxP = null; rej(new Error("load")); };
+      document.head.appendChild(sc);
+    }));
+  }
+
+  // 양식 파일(.xlsx) 내려받기. 못 받으면 표를 복사.  → "file" | "copied" | "fail"
+  function downloadTemplate(fileName) {
+    fileName = fileName || "에듀케이션카페_문제양식.xlsx";
+    return loadXlsx().then(function (X) {
+      var wb = X.utils.book_new(), ws = X.utils.aoa_to_sheet(TEMPLATE_ROWS);
+      ws["!cols"] = COL_WIDTHS.map(function (w) { return { wch: w }; });
+      X.utils.book_append_sheet(wb, ws, "문제");
+      X.writeFile(wb, fileName);
+      return "file";
+    }).catch(function () {
+      return copyText(TEMPLATE_ROWS.map(function (r) { return r.join("\t"); }).join("\n")).then(function (ok) { return ok ? "copied" : "fail"; });
+    });
+  }
+  var TEMPLATE_MSG = {
+    file: "양식을 받았어요. 시트를 여러 개 만들면 세트도 여러 개로 들어가요",
+    copied: "양식을 내려받지 못해 표를 복사했어요. 엑셀 A1 칸에 붙여넣으세요",
+    fail: "양식을 받지 못했어요"
+  };
+
+  // 엑셀에 붙일 칸 값 (탭·줄바꿈·따옴표가 있으면 따옴표로 감쌈)
+  function tsvCell(v) {
+    v = v == null ? "" : String(v);
+    return /[\t\n"]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  }
+  // 게임 문항 [{q,a,ch?,ci?,img?,hint?}] → 머리글 포함 표준 탭 표 (그림 파일로 넣은 data: 그림은 빼고)
+  function itemsToTsv(items) {
+    var body = (items || []).filter(function (x) { return x && (x.q || x.img); }).map(function (x) {
+      var mc = Array.isArray(x.ch) && x.ch.some(Boolean) && x.ci != null && x.ci >= 0;
+      var ch = mc ? x.ch : ["", "", "", ""];
+      var img = x.img && !/^data:/i.test(x.img) ? x.img : "";
+      return [x.q || "", mc ? String(x.ci + 1) : (x.a || ""), ch[0] || "", ch[1] || "", ch[2] || "", ch[3] || "", img, x.hint || ""].map(tsvCell).join("\t");
+    });
+    return [COLS.join("\t")].concat(body).join("\n");
+  }
+  function copyItems(items) { return copyText(itemsToTsv(items)); }
+
   window.EduQSet = {
     LIB_KEY: LIB_KEY, COLUMNS: COLS,
     readRows: readRows, parseTable: parseTable, rowsToItems: rowsToItems, parse: parse, normalize: normalize, needsNormalize: needsNormalize,
     itemToRow: itemToRow, aiPrompt: aiPrompt, openAiDialog: openAiDialog, mount: mount, listSets: listSets,
-    copyText: copyText
+    copyText: copyText, loadXlsx: loadXlsx,
+    TEMPLATE_ROWS: TEMPLATE_ROWS, downloadTemplate: downloadTemplate, TEMPLATE_MSG: TEMPLATE_MSG,
+    itemsToTsv: itemsToTsv, copyItems: copyItems
   };
 
   // data-eq-mount 속성이 붙은 textarea는 자동으로 도구를 단다

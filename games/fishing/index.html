@@ -634,7 +634,7 @@ const fit=()=>sc.setAttribute("viewBox",mq.matches?"150 40 680 474":"0 0 1200 51
         </div>
 
         <div class="paste">
-          <div class="row"><b>엑셀·구글 시트에서 붙여넣기</b><span class="spacer"></span><span class="hint">A 문제 · B 정답 · C~F 보기 1~4(객관식) · G 그림 주소</span></div>
+          <div class="row"><b>엑셀·구글 시트에서 붙여넣기</b><span class="spacer"></span><span class="hint">A 문제 · B 정답 · C~F 보기 1~4(객관식) · G 그림 주소 · H 힌트</span></div>
           <textarea id="pasteBox" data-eq-mount rows="4" style="margin-top:8px" placeholder="예)&#10;우리나라의 수도는?	서울&#10;3 × 7 = ?	21"></textarea>
           <div class="row" style="margin-top:8px">
             <button class="small primary" id="pasteAdd">아래에 추가</button>
@@ -779,7 +779,7 @@ const cur=()=>sets.find(s=>s.id===curId)||sets[0];
 function persistSets(){if(!save(KEY_SETS,sets))toast("브라우저 저장 공간이 가득 찼어요. 큰 그림을 빼거나 그림 주소로 넣어 주세요")}
 const isMc=x=>Array.isArray(x.ch);
 function cleanItems(items){return items.map(x=>{
-  const o={q:String(x.q||"").trim(),a:String(x.a||"").trim()}; if(x.img)o.img=x.img;
+  const o={q:String(x.q||"").trim(),a:String(x.a||"").trim()}; if(x.img)o.img=x.img; if(x.hint)o.hint=String(x.hint).trim();
   if(isMc(x)){o.ch=[0,1,2,3].map(j=>String(x.ch[j]||"").trim());o.ci=Math.min(3,Math.max(0,+x.ci||0));o.a=o.ch[o.ci]}
   return o}).filter(x=>x.q||x.img)}
 
@@ -937,16 +937,7 @@ function csvToTsv(t){ /* 따옴표를 지키며 쉼표를 탭으로 */
     else if(c===","&&!q) out+="\t"; else out+=c }
   return out;
 }
-$("#getTemplate").onclick=async()=>{
-  const rows=[["문제","정답","보기1","보기2","보기3","보기4","그림 주소"],
-    ["우리나라의 수도는?","서울","","","","",""],
-    ["다음 중 곤충이 아닌 것은?","3","개미","나비","거미","메뚜기",""],
-    ["그림 속 동물의 이름은?","판다","","","","","https://예시-그림-주소.png"]];
-  try{ const X=await loadXlsx(); const wb=X.utils.book_new(); const ws=X.utils.aoa_to_sheet(rows);
-    ws["!cols"]=[{wch:40},{wch:12},{wch:12},{wch:12},{wch:12},{wch:12},{wch:30}];
-    X.utils.book_append_sheet(wb,ws,"문제"); X.writeFile(wb,"문제세트_양식.xlsx"); toast("양식을 받았어요. 시트를 여러 개 만들면 세트도 여러 개로 들어가요");
-  }catch(e){ await copyText(rows.map(r=>r.join("\t")).join("\n")); toast("양식을 내려받지 못해 표를 복사했어요. 엑셀 A1에 붙여넣으세요") }
-};
+$("#getTemplate").onclick=async()=>{const r=await EduQSet.downloadTemplate();toast(EduQSet.TEMPLATE_MSG[r])};
 
 /* ---------- 샘플 서랍 ---------- */
 function sampleItems(sm){return sm.items.map(r=>typeof r[1]==="number"?{q:r[0],ch:r[2].slice(),ci:r[1]-1,a:r[2][r[1]-1]}:{q:r[0],a:r[1]})}
@@ -1016,11 +1007,7 @@ function showSample(id){
 
 $("#pasteAdd").onclick=()=>pasteItems(false);
 $("#pasteReplace").onclick=async()=>{if(cleanItems(cur().items).length&&!await ask("지금 문제를 모두 지우고 붙여넣은 내용으로 바꿀까요?"))return;pasteItems(true)};
-$("#copyTsv").onclick=async()=>{
-  const cellv=v=>/[\t\n"]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
-  const tsv="문제\t정답\t보기1\t보기2\t보기3\t보기4\t그림 주소\n"+cleanItems(cur().items).map(x=>[x.q,isMc(x)?String(x.ci+1):x.a,...(x.ch||["","","",""]),x.img&&!x.img.startsWith("data:")?x.img:""].map(cellv).join("\t")).join("\n");
-  await copyText(tsv); toast("복사했어요. 엑셀 A1 칸에 붙여넣으세요");
-};
+$("#copyTsv").onclick=async()=>{const ok=await EduQSet.copyItems(cleanItems(cur().items));toast(ok?"복사했어요. 엑셀 A1 칸에 붙여넣으세요":"복사하지 못했어요")};
 
 /* ---------- 공유 링크 (URL #s= 에 압축 저장, 서버 없음) ---------- */
 function b64u(bytes){let s="";for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
