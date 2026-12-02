@@ -36,9 +36,11 @@ const SEGS = {
 };
 let linkSet = null, linkErr = '';
 function parsePaste(txt){
-  const rows = txt.split(/\r?\n/).map(l => l.includes('\t') ? l.split('\t') : l.split('|').filter((_,i,a)=>!(i===0&&!a[0].trim())&&!(i===a.length-1&&!a[i].trim()))).map(r => r.map(s => s.trim())).filter(r => r[0] && r[1] && !/^-{3,}/.test(r[0]));
+  /* 공통 문제 표 형식 (shared/qset/qset.js): 문제 | 정답 | 보기1~4 | 그림 주소 | 힌트 · 머리글이 있으면 '오답1~3' 열도 읽음 */
+  if (window.EduQSet) return EduQSet.parse(txt).items.map(it => QSET.item(it.ch.length ? {q:it.q, ch:it.ch, ci:it.ci, a:it.a, hint:it.hint} : {q:it.q, a:it.a, hint:it.hint})).filter(Boolean);
+  const rows = txt.split(/\r?\n/).map(l => l.split('\t').map(s => s.trim())).filter(r => r[0] && r[1]);
   if (rows.length && /^문제/.test(rows[0][0])) rows.shift();
-  return rows.map(r => QSET.item([r[0], r[1], r.slice(2,5).filter(Boolean), r[5]||''])).filter(Boolean);
+  return rows.map(r => QSET.item({q:r[0], a:r[1]})).filter(Boolean);
 }
 function currentSet(){
   if (cfg.source === 'saved'){ const s = cfg.savedId && QSET.load(cfg.savedId); return s && s.items.length ? s : null; }

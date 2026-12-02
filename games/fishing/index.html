@@ -588,6 +588,7 @@ table.fishes .em img.fi{width:30px;height:26px;margin-right:2px}
  <g transform="rotate(84) scale(1.5)"><g class="ph-wiggle"><use href="#phFish"/></g></g>
 </g>
 </svg>
+<script src="../../shared/qset/qset.js"></script>
 <script>
 /* 좁은 화면에서는 낚시하는 부분(가운데)을 보여 줌 */
 (()=>{const sc=document.querySelector(".ph-scene");if(!sc)return;const mq=matchMedia("(max-width:760px)");
@@ -634,7 +635,7 @@ const fit=()=>sc.setAttribute("viewBox",mq.matches?"150 40 680 474":"0 0 1200 51
 
         <div class="paste">
           <div class="row"><b>엑셀·구글 시트에서 붙여넣기</b><span class="spacer"></span><span class="hint">A 문제 · B 정답 · C~F 보기 1~4(객관식) · G 그림 주소</span></div>
-          <textarea id="pasteBox" rows="4" style="margin-top:8px" placeholder="예)&#10;우리나라의 수도는?	서울&#10;3 × 7 = ?	21"></textarea>
+          <textarea id="pasteBox" data-eq-mount rows="4" style="margin-top:8px" placeholder="예)&#10;우리나라의 수도는?	서울&#10;3 × 7 = ?	21"></textarea>
           <div class="row" style="margin-top:8px">
             <button class="small primary" id="pasteAdd">아래에 추가</button>
             <button class="small" id="pasteReplace">전체 바꾸기</button>

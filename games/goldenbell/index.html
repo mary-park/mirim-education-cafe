@@ -357,7 +357,7 @@ body.playing .top{display:none}
 
         <div class="paste">
           <div class="row"><b>엑셀·구글 시트에서 붙여넣기</b><span class="spacer"></span><span class="hint">A 문제 · B 정답 · C~F 보기 1~4(객관식) · G 그림 주소</span></div>
-          <textarea id="pasteBox" rows="4" style="margin-top:8px" placeholder="예)&#10;우리나라의 수도는?	서울&#10;3 × 7 = ?	21"></textarea>
+          <textarea id="pasteBox" data-eq-mount rows="4" style="margin-top:8px" placeholder="예)&#10;우리나라의 수도는?	서울&#10;3 × 7 = ?	21"></textarea>
           <div class="row" style="margin-top:8px">
             <button class="small primary" id="pasteAdd">아래에 추가</button>
             <button class="small" id="pasteReplace">전체 바꾸기</button>
@@ -449,6 +449,7 @@ body.playing .top{display:none}
 <div class="overlay" id="dwOverlay" hidden style="z-index:75"><div class="modal dw" id="dw" role="dialog" aria-modal="true" aria-label="샘플 서랍"></div></div>
 <div class="toast" id="toast"></div>
 
+<script src="../../shared/qset/qset.js"></script>
 <script src="samples.js"></script>
 <script>
 (() => {

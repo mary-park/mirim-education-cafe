@@ -213,7 +213,7 @@ textarea{min-height:150px;font-size:15px;resize:vertical}
       <input type="file" id="xlsFile" accept=".xlsx,.xls,.csv,.tsv,.txt,.json" hidden>
       <div class="pastebox hidden" id="pasteWrap">
         <input type="text" id="pasteTitle" placeholder="세트 이름 (예: 4학년 과학 – 물의 상태 변화)" maxlength="40">
-        <textarea id="pasteBox" placeholder="엑셀·구글 시트에서 복사해 붙여넣으세요.&#10;열 순서: 문제 | 정답 | 보기1 | 보기2 | 보기3 | 보기4 | 그림 주소&#10;&#10;예)&#10;우리나라의 수도는?	서울&#10;다음 중 곤충이 아닌 것은?	3	개미	나비	거미	메뚜기"></textarea>
+        <textarea id="pasteBox" data-eq-mount placeholder="엑셀·구글 시트에서 복사해 붙여넣으세요.&#10;열 순서: 문제 | 정답 | 보기1 | 보기2 | 보기3 | 보기4 | 그림 주소&#10;&#10;예)&#10;우리나라의 수도는?	서울&#10;다음 중 곤충이 아닌 것은?	3	개미	나비	거미	메뚜기"></textarea>
         <div class="btnrow"><button class="btn honey" id="pasteSave">내 세트로 저장</button></div>
         <p class="note">문제·정답 2열만 있으면 정답 공개형, 보기 4칸을 채우면 객관식이에요. 객관식 정답은 보기 번호(1~4)나 보기 글자로 적어요. 골든벨 퀴즈와 같은 양식이에요.</p>
       </div>
@@ -256,6 +256,7 @@ textarea{min-height:150px;font-size:15px;resize:vertical}
 
 <div class="overlay hidden" id="overlay"><div class="stage" id="stage"></div></div>
 
+<script src="../../shared/qset/qset.js"></script>
 <script src="../goldenbell/samples.js"></script>
 <script>
 {
