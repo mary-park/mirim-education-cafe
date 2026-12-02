@@ -518,6 +518,16 @@ table.fishes .em img.fi{width:30px;height:26px;margin-right:2px}
 .tank .empty{margin:auto;color:#2F6F8F;font-size:15px}
 .tank-lost{padding:6px 14px;font-size:14px;color:#5F6B7A;background:#F3F5F7}
 @media (max-width:600px){.ft{width:72px}.ft img.fi{width:48px;height:38px}.aq-title{font-size:24px}}
+/* 영웅 연출 (보라빛, 작게) */
+.legendfx.hero .lf-glow{background:radial-gradient(circle at 50% 45%,rgba(200,160,255,.22) 0%,rgba(142,92,201,.2) 40%,rgba(90,40,160,.06) 75%);animation-duration:2.8s}
+.legendfx.hero .lf-rays{width:120vmax;height:120vmax;margin:-60vmax 0 0 -60vmax;background:repeating-conic-gradient(rgba(190,150,255,.3) 0 6deg,rgba(190,150,255,0) 6deg 24deg);animation-duration:2.8s}
+.legendfx.hero i.star{left:50%;top:45%;background:#D7B8FF;box-shadow:0 0 8px #B58CF0}
+.legendfx.hero i.burst{animation:lfburst 1.3s cubic-bezier(.2,.8,.3,1) both}
+@keyframes lfburst{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}15%{opacity:1}100%{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1) rotate(180deg);opacity:0}}
+.legendfx.hero .lf-banner{top:14%}
+.legendfx.hero .lf-banner span{font-size:clamp(28px,5vw,58px);color:#F1E4FF;background:rgba(60,20,110,.6);text-shadow:0 4px 0 #5B2F9A,0 0 24px #B58CF0;animation-duration:2.8s}
+/* 어항 이미지 저장 버튼 */
+.aq-save{margin:4px auto 14px}
 </style>
 </head>
 <body>
@@ -1130,7 +1140,7 @@ Object.assign(SFX,{
   c1(){SFX.points()},
   c2(){[784,988,1319].forEach((f,i)=>tone(f,.18,{type:"triangle",t:i*.08,v:.13}))},
   c3(){[659,784,988,1319,1568].forEach((f,i)=>tone(f,.18,{type:"triangle",t:i*.07,v:.14}))},
-  c4(){[523,659,784,1047].forEach((f,i)=>tone(f,.22,{type:"square",t:i*.1,v:.07}));tone(1047,.7,{type:"triangle",t:.42,v:.15})},
+  c4(){noise(.3,{v:.7,f:260});[523,659,784,1047].forEach((f,i)=>{tone(f,.22,{type:"square",t:.1+i*.1,v:.08});tone(f*2,.2,{type:"triangle",t:.1+i*.1,v:.1})});[784,988,1175].forEach(f=>tone(f,.9,{type:"triangle",t:.55,v:.13}));[2349,2637,3136].forEach((f,i)=>tone(f,.2,{type:"sine",t:.9+i*.08,v:.06}))},
   c5(){ /* 전설: 약 3초짜리 큰 팡파르 (드럼 → 빰빰빰빠밤 → 화음) */
     noise(.35,{v:.9,f:220});noise(.35,{v:.9,f:220,t:.18});noise(.5,{v:1,f:260,t:.36});
     const lead=[[392,.14,0],[392,.14,.16],[392,.14,.32],[523,.5,.48],[466,.14,1.02],[523,.14,1.18],[587,.14,1.34],[659,.9,1.5]];
@@ -1272,6 +1282,15 @@ function castScene(){
   </svg>`;
 }
 /* 전설 물고기: 화면 전체 황금빛 효과 */
+/* 영웅 물고기: 전설보다 작은 보라빛 연출 */
+function heroFX(){
+  const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const el=document.createElement("div"); el.className="legendfx hero"+(reduce?" still":"");
+  const bits=reduce?"":Array.from({length:18},()=>{const a=Math.random()*Math.PI*2,d=28+Math.random()*30,sz=12+Math.random()*16;
+    return `<i class="star burst" style="width:${sz}px;height:${sz}px;--x:${(Math.cos(a)*d).toFixed(1)}vmin;--y:${(Math.sin(a)*d).toFixed(1)}vmin;animation-delay:${(Math.random()*.25).toFixed(2)}s"></i>`}).join("");
+  el.innerHTML=`<div class="lf-glow"></div><div class="lf-rays"></div>${bits}<div class="lf-banner"><span>💜 영웅 등장! 💜</span></div>`;
+  document.body.appendChild(el); setTimeout(()=>el.remove(),2800);
+}
 function legendFX(){
   const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
   const el=document.createElement("div"); el.className="legendfx"+(reduce?" still":"");
@@ -1318,6 +1337,7 @@ function reveal(team,f,pts){
     <div class="acts"><button class="primary" id="mDone">${game.qi>=game.qs.length?"결과 보기":"다음 문제로"}</button></div>`);
   sfx(f.r);
   if(f.r==="c4"||legend){
+    if(f.r==="c4")heroFX();
     const rw=$("#mRw"),cols=legend?["#F2B33D","#FFE27A","#E4572E","#fff"]:["#8E5CC9","#C9A6F2","#2F6FB5","#fff"];
     for(let k=0;k<(legend?30:18);k++){const sp=document.createElement("span");sp.className="spark";const a=Math.PI*2*k/18+Math.random()*.3,d=140+Math.random()*130;sp.style.setProperty("--x",Math.cos(a)*d+"px");sp.style.setProperty("--y",Math.sin(a)*d+"px");sp.style.background=cols[k%4];rw.appendChild(sp);setTimeout(()=>sp.remove(),1000)}
     if(legend){const fl=document.createElement("div");fl.className="flash";document.body.appendChild(fl);setTimeout(()=>fl.remove(),600);legendFX()}
@@ -1403,7 +1423,71 @@ function aquariumHTML(sorted){
       <div class="tank-w">${list.length?list.map(c=>`<div class="ft r-${c.r}" style="--rc:${RAR[c.r].color}">${fimg(c.n,c.e,c.gold)}<b>${esc(c.n)}</b><em>${c.r==="junk"?"꽝":"★".repeat(RAR[c.r].stars)}</em>${c.cnt>1?`<i>×${c.cnt}</i>`:""}</div>`).join(""):`<p class="empty">오늘은 빈 어항이에요… 다음엔 꼭! 🎣</p>`}</div>
       ${lost?`<div class="tank-lost">💨 놓친 큰 물고기 ${lost}마리</div>`:""}
     </div>`}).join("");
-  return `<h3 class="aq-title">🐠 오늘의 어항</h3>${dex}<div class="tanks">${tanks}</div>`;
+  return `<h3 class="aq-title">🐠 오늘의 어항</h3><button class="sun aq-save" id="mSaveAq">📷 어항 사진으로 저장</button>${dex}<div class="tanks">${tanks}</div>`;
+}
+/* 오늘의 어항을 학급 게시판용 PNG로 그려서 저장 */
+async function saveAquariumImage(){
+  const btn=$("#mSaveAq"); if(btn){btn.disabled=true;btn.textContent="그리는 중…"}
+  try{
+    try{await document.fonts.load('40px "Jua"')}catch(e){}
+    const FONT='"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+    const teams=game.teams.map((t,i)=>({...t,i})).sort((a,b)=>b.score-a.score);
+    const allFish=["c1","c2","c3","c4","c5"].flatMap(k=>FISH[k].map(f=>({n:f[1],r:k})));
+    const found=new Set(); game.teams.forEach(t=>t.catch.forEach(c=>{if(!isFail(c.r))found.add(c.n)}));
+    const need=new Set(allFish.map(f=>f.n)); game.teams.forEach(t=>t.catch.forEach(c=>{if(c.r!=="lost")need.add(c.n)}));
+    const imgs={}; await Promise.all([...need].filter(n=>FIMG[n]).map(n=>new Promise(res=>{const im=new Image();im.onload=()=>{imgs[n]=im;res()};im.onerror=res;im.src=`img/fish/${FIMG[n]}.webp`})));
+    const W=1200,P=40,COLS=teams.length>4?3:2,GAP=24,TW=(W-P*2-GAP*(COLS-1))/COLS,TILE=104,TILEH=122,per=Math.max(1,Math.floor((TW-24+10)/(TILE+10)));
+    const tdata=teams.map(t=>{const g={};let lost=0;t.catch.forEach(c=>{if(c.r==="lost"){lost++;return}(g[c.n]=g[c.n]||{...c,cnt:0}).cnt++});
+      const list=Object.values(g).sort((a,b)=>RRANK[b.r]-RRANK[a.r]||b.pts-a.pts);const rows=Math.max(1,Math.ceil(list.length/per));
+      return {t,list,lost,h:56+16+rows*(TILEH+10)+26+(lost?30:0)}});
+    const rowsH=[];for(let i=0;i<tdata.length;i+=COLS)rowsH.push(Math.max(...tdata.slice(i,i+COLS).map(d=>d.h)));
+    const DEXY=190,TANKY=DEXY+150,H=TANKY+rowsH.reduce((a,b)=>a+b+GAP,0)+60;
+    const cv=document.createElement("canvas"),dpr=2;cv.width=W*dpr;cv.height=H*dpr;const x=cv.getContext("2d");x.scale(dpr,dpr);
+    const rr=(X,Y,w,h,r)=>{x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,r):x.rect(X,Y,w,h)};
+    const txt=(s,X,Y,size,col,align="left",weight="")=>{x.font=`${weight} ${size}px ${FONT}`;x.fillStyle=col;x.textAlign=align;x.textBaseline="alphabetic";x.fillText(s,X,Y)};
+    const fit=(s,max,size)=>{x.font=`${size}px ${FONT}`;if(x.measureText(s).width<=max)return s;while(s.length>1&&x.measureText(s+"…").width>max)s=s.slice(0,-1);return s+"…"};
+    // background
+    let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#CFEAF5");g.addColorStop(.35,"#EAF6FA");g.addColorStop(1,"#FFF8EA");x.fillStyle=g;x.fillRect(0,0,W,H);
+    // header
+    x.fillStyle="#17608F";rr(P,P,W-P*2,120,26);x.fill();
+    txt("🐠 오늘의 어항",P+30,P+66,46,"#fff");
+    const d=new Date(),ds=`${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}.`;
+    txt(fit(game.title,W-P*2-60,24),P+30,P+102,24,"#CFEAF5");
+    txt(ds,W-P-30,P+66,26,"#FFE27A","right");txt("월척 낚시 퀴즈",W-P-30,P+102,20,"#CFEAF5","right");
+    // dex
+    x.fillStyle="#FFF8EA";rr(P,DEXY,W-P*2,128,20);x.fill();x.strokeStyle="#F0D9A8";x.lineWidth=2;x.stroke();
+    txt("📖 우리 반 물고기 도감",P+22,DEXY+36,24,"#3A2A1E");txt(`${found.size} / ${allFish.length}종 발견`,W-P-22,DEXY+36,24,"#B5791E","right");
+    const cell=56,gap=(W-P*2-44-cell*allFish.length)/(allFish.length-1);
+    allFish.forEach((f,k)=>{const X=P+22+k*(cell+gap),Y=DEXY+54,on=found.has(f.n);
+      x.fillStyle="#fff";rr(X,Y,cell,cell,12);x.fill();x.strokeStyle=on?RAR[f.r].color:"#E8DCC4";x.lineWidth=on?3:2;x.stroke();
+      const im=imgs[f.n];if(im){const s=Math.min((cell-10)/im.width,(cell-10)/im.height);x.save();if(!on){x.globalAlpha=.16;x.filter="brightness(0)"}x.drawImage(im,X+(cell-im.width*s)/2,Y+(cell-im.height*s)/2,im.width*s,im.height*s);x.restore()}});
+    // tanks
+    let y0=TANKY;
+    for(let r=0;r<rowsH.length;r++){
+      tdata.slice(r*COLS,r*COLS+COLS).forEach((dd,c)=>{const X=P+c*(TW+GAP),Y=y0,h=rowsH[r],t=dd.t;
+        x.fillStyle=t.color;rr(X,Y,TW,h,22);x.fill();
+        const rank=teams.findIndex(z=>z.i===t.i),medal=["🥇","🥈","🥉"][rank]||`${rank+1}등`;
+        txt(fit(`${medal} ${t.emoji} ${t.name}`,TW-190,26),X+18,Y+38,26,"#fff");
+        txt(`${dd.list.filter(c=>!isFail(c.r)).reduce((a,c)=>a+c.cnt,0)}마리 · ${t.score}점`,X+TW-18,Y+38,20,"#fff","right");
+        const wy=Y+56,wh=h-56-6;let wg=x.createLinearGradient(0,wy,0,wy+wh);wg.addColorStop(0,"#BDE8F6");wg.addColorStop(1,"#5FB8DE");
+        x.save();rr(X+6,wy,TW-12,wh,16);x.clip();x.fillStyle=wg;x.fillRect(X+6,wy,TW-12,wh);x.fillStyle="#E9D7A8";x.fillRect(X+6,wy+wh-22-(dd.lost?30:0),TW-12,22+(dd.lost?30:0));x.restore();
+        if(!dd.list.length)txt("오늘은 빈 어항이에요… 다음엔 꼭! 🎣",X+TW/2,wy+70,20,"#1F5F80","center");
+        dd.list.forEach((f,k)=>{const cx=X+18+(k%per)*(TILE+10),cy=wy+14+Math.floor(k/per)*(TILEH+10),col=RAR[f.r].color;
+          x.fillStyle=f.r==="c5"?"#FFF3C4":"rgba(255,255,255,.92)";rr(cx,cy,TILE,TILEH,14);x.fill();x.strokeStyle=col;x.lineWidth=3;x.stroke();
+          const im=imgs[f.n];if(im){const s=Math.min(78/im.width,58/im.height);x.drawImage(im,cx+(TILE-im.width*s)/2,cy+8+(58-im.height*s)/2,im.width*s,im.height*s)}
+          txt(fit(f.n,TILE-8,16),cx+TILE/2,cy+88,16,"#3A2A1E","center");
+          txt(f.r==="junk"?"꽝":"★".repeat(RAR[f.r].stars),cx+TILE/2,cy+110,14,f.r==="junk"?"#8A8F98":"#E2A72E","center");
+          if(f.cnt>1){x.fillStyle=col;rr(cx+TILE-34,cy-10,42,26,13);x.fill();txt(`×${f.cnt}`,cx+TILE-13,cy+9,17,"#fff","center")}});
+        if(dd.lost)txt(`💨 놓친 큰 물고기 ${dd.lost}마리`,X+20,Y+h-18,17,"#5F6B7A")});
+      y0+=rowsH[r]+GAP;
+    }
+    txt("에듀케이션 카페 · 월척 낚시 퀴즈",W/2,H-24,18,"#8B7A66","center");
+    const blob=await new Promise(res=>cv.toBlob(res,"image/png"));
+    const name=`오늘의어항_${game.title.replace(/[\\/:*?"<>|\s]+/g,"_").slice(0,40)}_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}.png`;
+    const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+    window.__aqLast=cv; toast("어항 사진을 저장했어요 📷");
+  }catch(e){console.error(e);toast("사진을 만들지 못했어요. 다시 눌러 주세요")}
+  finally{if(btn){btn.disabled=false;btn.textContent="📷 어항 사진으로 저장"}}
 }
 function showResult(silent){
   if(!silent)sfx("end");
@@ -1420,6 +1504,7 @@ function showResult(silent){
     <div class="acts">${missedQs().length?`<button class="sun" id="mReview">📝 틀린 문제 복습 (${missedQs().length})</button>`:""}<button id="mBoard">바다 다시 보기</button><button class="primary" id="mAgain">같은 세트로 한 판 더</button></div>`);
   $("#mBoard").onclick=()=>{closeModal();renderGame()};
   if($("#mReview"))$("#mReview").onclick=()=>openReview(0);
+  if($("#mSaveAq"))$("#mSaveAq").onclick=saveAquariumImage;
   $("#mAgain").onclick=()=>{closeModal();startGame()};
 }
 $("#castBtn").onclick=()=>openQ();
