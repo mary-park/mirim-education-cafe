@@ -20,7 +20,7 @@ const SAMPLE = {title:'예시 세트 · 교과 혼합 24문항', items:[
 const PKEYS = Object.keys(PITCHES);
 
 /* ---------- 설정 ---------- */
-let cfg = {teams:4, rounds:2, chances:3, time:30, pitchSel:true, bars:true, speed:1, sound:true, pass:true, volume:.7, source:'sample', savedId:'', names:DEF_NAMES.slice()};
+let cfg = {teams:4, rounds:2, chances:3, time:30, pitchSel:true, bars:true, speed:1, sound:true, pass:true, gfx:'high', volume:.7, source:'sample', savedId:'', names:DEF_NAMES.slice()};
 try { Object.assign(cfg, JSON.parse(localStorage.getItem('educafe.baseball.cfg') || '{}')); } catch(e){}
 const saveCfg = () => { try { localStorage.setItem('educafe.baseball.cfg', JSON.stringify(cfg)); } catch(e){} };
 const SEGS = {
@@ -31,6 +31,7 @@ const SEGS = {
   segPitch:['pitchSel',[[true,'켜기'],[false,'끄기(저학년)']]],
   segBars:['bars',[[true,'켜기'],[false,'끄기']]],
   segSpeed:['speed',[[1,'보통'],[0.5,'빠르게']]],
+  segGfx:['gfx',[['high','보통'],['light','가볍게'],['off','3D 끄기']]],
   segSound:['sound',[[true,'켜기'],[false,'끄기']]],
   segPass:['pass',[[true,'다른 팀에게 기회'],[false,'바로 다음 팀으로']]],
   segSource:['source',[['sample','예시 세트'],['saved','내 세트·골든벨 세트'],['paste','표 붙여넣기'],['link','공유 링크']]]
@@ -74,7 +75,9 @@ function renderSetup(){
 }
 document.querySelectorAll('#setup .seg').forEach(el => el.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  cfg[SEGS[el.id][0]] = JSON.parse(b.dataset.v); saveCfg(); renderSetup(); $('shareBox').classList.add('hide');
+  const key = SEGS[el.id][0], v = JSON.parse(b.dataset.v), before = cfg[key];
+  cfg[key] = v; saveCfg(); renderSetup(); $('shareBox').classList.add('hide');
+  if (key === 'gfx' && v !== before){ $('gfxNote').textContent = '화면 품질을 바꾸는 중이에요…'; setTimeout(() => location.reload(), 150); }   // 3D 화면은 처음 불러올 때 만들어져서 다시 불러와요
 }));
 $('teamNames').addEventListener('input', e => { cfg.names[+e.target.dataset.i] = e.target.value.trim(); saveCfg(); });
 $('srcSaved').addEventListener('change', e => { cfg.savedId = e.target.value; saveCfg(); renderSetInfo(); });
@@ -374,7 +377,7 @@ function fitChoose(){
   window.scrollBy({top: z.top - 10, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
 }
 if (S3.mount) S3.mount($('stage'), $('zone'));
-if (!S3.ok){ $('nogl').classList.remove('hide'); S3.showZone = v => $('zone').classList.toggle('hide', !v); }
+if (!S3.ok){ if (S3.gfx === 'off') $('nogl').textContent = '3D 끄기: 가벼운 간단한 화면으로 진행해요. (게임 준비 → 화면 품질에서 바꿀 수 있어요)'; $('nogl').classList.remove('hide'); S3.showZone = v => $('zone').classList.toggle('hide', !v); }
 const fromPage = QSET.fromPage();
 if (fromPage){
   if (fromPage.set && fromPage.id){ cfg.source = 'saved'; cfg.savedId = fromPage.id; }
@@ -382,3 +385,19 @@ if (fromPage){
   else { cfg.source = 'link'; linkErr = fromPage.error; }
 }
 renderSetup();
+
+/* ---------- 전체 화면 · 느린 컴퓨터 알림 ---------- */
+function fsLabel(){ const b = $('tFull'); if (b) b.textContent = document.fullscreenElement ? '⛶ 전체 화면 끄기' : '⛶ 전체 화면'; }
+$('tFull').addEventListener('click', () => {
+  try { if (document.fullscreenElement) document.exitFullscreen(); else (document.documentElement.requestFullscreen ? document.documentElement.requestFullscreen() : Promise.reject()).catch(() => {}); } catch(e){}
+});
+document.addEventListener('fullscreenchange', fsLabel); fsLabel();
+window.addEventListener('bb-slow', () => {
+  if (cfg.gfx !== 'high' || sessionStorage.getItem('bbSlowShown')) return;
+  try { sessionStorage.setItem('bbSlowShown', '1'); } catch(e){}
+  const d = document.createElement('div'); d.className = 'slowtip';
+  d.innerHTML = '화면이 조금 느린 것 같아요. <b>화면 품질을 \'가볍게\'</b>로 바꾸면 더 부드러워져요. <button type="button" id="slowGo">가볍게로 바꾸기</button><button type="button" id="slowNo">괜찮아요</button>';
+  document.body.appendChild(d);
+  $('slowGo').onclick = () => { cfg.gfx = 'light'; saveCfg(); location.reload(); };
+  $('slowNo').onclick = () => d.remove();
+});

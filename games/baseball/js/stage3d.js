@@ -2,12 +2,17 @@
 /* ---------- 3D 경기장 (Three.js r128, 셀 셰이딩) ---------- */
 const S3 = (() => {
   const api = {ok:false, reset(){}, setCast(){}, placeZone(){}, play: async()=>{}, skip(){}, cheer(){}};
-  if (!window.THREE) return api;
+  /* 화면 품질: high(보통) · light(가볍게: 해상도·관중·프레임 줄임) · off(3D 끄기 → 간단한 화면) — 게임 준비 화면 '화면 품질' */
+  let GFX = 'high';
+  try { GFX = (JSON.parse(localStorage.getItem('educafe.baseball.cfg') || '{}').gfx) || 'high'; } catch(e){}
+  api.gfx = GFX;
+  if (!window.THREE || GFX === 'off') return api;
+  const LIGHT = GFX === 'light';
   let R;
-  try { R = new THREE.WebGLRenderer({antialias:true}); if (!R.getContext()) return api; } catch(e){ return api; }
+  try { R = new THREE.WebGLRenderer({antialias:!LIGHT, powerPreference: LIGHT ? 'low-power' : 'default'}); if (!R.getContext()) return api; } catch(e){ return api; }
   const V3 = (x,y,z) => new THREE.Vector3(x,y,z);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 16/9, .1, 900);
-  R.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+  R.setPixelRatio(LIGHT ? Math.min(window.devicePixelRatio||1, 1) * .8 : Math.min(window.devicePixelRatio||1, 2));
   const OUT = 0x1d1633;
   const grad = new THREE.DataTexture(new Uint8Array([110,190,255]), 3, 1, THREE.LuminanceFormat);
   grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.generateMipmaps = false; grad.needsUpdate = true;
@@ -70,7 +75,7 @@ const S3 = (() => {
       const step = new THREE.Mesh(new THREE.RingGeometry(r, r+1.7, 64, 1, th0 - Math.PI/2, len), toon(0x8d9bc4, {side:THREE.DoubleSide}));
       step.rotation.x = -Math.PI/2; step.position.y = y; scene.add(step);
       const n = Math.floor(len*r/1.0);
-      for (let k=0;k<n;k++){ if (Math.random() < .12) continue; const th = th0 + (k+.5)/n*len, rr = r + .5 + Math.random()*.6; crowd.push([Math.sin(th)*rr, y, Math.cos(th)*rr, Math.random()*6.28]); }
+      for (let k=0;k<n;k++){ if (Math.random() < (LIGHT ? .7 : .12)) continue; const th = th0 + (k+.5)/n*len, rr = r + .5 + Math.random()*.6; crowd.push([Math.sin(th)*rr, y, Math.cos(th)*rr, Math.random()*6.28]); }
     }
   }
   stands(21, 1.8, -1.2, 2.4, 6, 0x3a54a8);   // 홈 뒤 관중석을 낮춰 중계 화면에 하늘이 보이게
@@ -190,9 +195,19 @@ const S3 = (() => {
   let W = 1, H = 1, host = null, zoneEl = null, zoneVisible = false;
   const clock = new THREE.Clock();
   let running = [];
-  function loop(){
+  let frame = 0, fpsT0 = 0, fpsN = 0, slowSent = false;
+  function loop(now){
+    frame++;
+    if (LIGHT && frame % 2) return;                     // 가볍게: 30프레임으로 그리기
     const t = clock.getElapsedTime();
-    updateCrowd(t);
+    if (!LIGHT || frame % 6 === 0) updateCrowd(t);      // 가볍게: 관중 움직임은 가끔만
+    if (!LIGHT && !slowSent){                            // 보통 화질: 경기 화면이 보이는 동안 5초 평균이 20프레임 밑이면 한 번 알려 줌
+      if (!host || !host.offsetParent || document.hidden){ fpsT0 = 0; fpsN = 0; }
+      else {
+        if (!fpsT0) fpsT0 = t || 1e-3; fpsN++;
+        if (t - fpsT0 > 5){ const fps = fpsN / (t - fpsT0); fpsT0 = 0; fpsN = 0; if (fps < 20){ slowSent = true; window.dispatchEvent(new CustomEvent('bb-slow', {detail:{fps}})); } }
+      }
+    }
     if (C.pitcher && !C.pitcher.userData.busy){ C.pitcher.userData.head.position.y = 1.32 + Math.sin(t*2)*.015; }
     if (C.bat && !C.batter.userData.busy){ C.bat.rotation.z = -.35 + Math.sin(t*3)*.08; }
     running.forEach(o => { const s = Math.sin(t*16); o.userData.legL.rotation.x = s*.9; o.userData.legR.rotation.x = -s*.9; o.userData.armL.rotation.x = -s*.8; o.userData.armR.rotation.x = s*.8; o.position.y = Math.abs(s)*.08; });
