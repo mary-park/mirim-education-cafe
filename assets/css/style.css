@@ -102,7 +102,10 @@ svg .fill { fill: currentColor; stroke: none; }
 .floor:last-child { padding-bottom: 16px; }
 .floor-label { display: inline-flex; align-items: baseline; gap: 8px; background: var(--paper); color: var(--ink); border-radius: 6px; padding: 4px 12px; font-size: 14px; margin-bottom: 10px; box-shadow: 0 2px 0 var(--wood-deep); }
 .floor-label b { font-family: var(--font-title); font-weight: 400; font-size: 18px; }
-.floor-items { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; min-height: 172px; padding: 0 10px; }
+.floor-items { display: flex; align-items: flex-end; gap: 16px; flex-wrap: nowrap; min-height: 172px; padding: 0 10px; }
+.shelf-row + .shelf-row { margin-top: 18px; }
+.floor-icon { font-size: 16px; }
+.floor-count { font-size: 12px; color: var(--muted, #8a7562); }
 .plank { height: 18px; background: var(--wood-dark); border-radius: 3px; box-shadow: 0 6px 0 rgba(74, 44, 24, 0.3); }
 
 /* 보드게임 박스: 윗면 띠 + 오른쪽 옆면 */

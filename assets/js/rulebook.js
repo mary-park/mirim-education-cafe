@@ -13,7 +13,7 @@ renderFooter();
       return;
     }
     const floor = floors.find((f) => f.id === app.floor);
-    const floorText = floor ? `${floor.floor}층 ${floor.name}` : "";
+    const floorText = floor ? (floor.shelf || `${floor.name} 선반`) : "";
     document.title = `${app.name} 룰북 · ${window.CAFE_CONFIG.siteName}`;
     el.style.setProperty("--box-color", app.color || "#B5432A");
     el.style.setProperty("--box-accent", app.accent || "#F2B33D");

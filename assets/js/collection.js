@@ -1,4 +1,4 @@
-// 컬렉션: 층별 필터가 있는 카드 목록
+// 컬렉션: 선반(용도)별 필터가 있는 카드 목록
 renderHeader("collection");
 renderFooter();
 
@@ -7,7 +7,7 @@ renderFooter();
   const cardsEl = document.getElementById("cards");
   try {
     const { floors, apps } = await loadCafeData();
-    const floorName = Object.fromEntries(floors.map((f) => [f.id, `${f.floor}층 ${f.name}`]));
+    const floorName = Object.fromEntries(floors.map((f) => [f.id, f.shelf || `${f.name} 선반`]));
     const options = [{ id: "all", label: "전체" }, ...floors.map((f) => ({ id: f.id, label: floorName[f.id] }))];
     let current = "all";
 
@@ -32,7 +32,7 @@ renderFooter();
           </a>`
             )
             .join("") + '<div class="card-slot">곧 입고</div>'
-        : '<p class="notice">이 층은 아직 비어 있어요. 곧 새 박스가 들어올 거예요.</p>';
+        : '<p class="notice">이 선반은 아직 비어 있어요. 곧 새 박스가 들어올 거예요.</p>';
     };
 
     filtersEl.addEventListener("click", (e) => {
