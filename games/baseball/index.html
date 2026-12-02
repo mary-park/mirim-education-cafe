@@ -14,6 +14,7 @@
 
 <section id="setup">
   <div class="hero"><h1><span class="hr">홈런!</span> 야구 퀴즈</h1><p>문제를 맞히면 한 번의 기회! 수비 때는 투수가 되어 던질 칸과 구종을 고르고, 공격 때는 타자가 되어 공이 올 칸을 노려 칩니다.</p></div>
+  <div class="resume hide" id="resumeBox"><span>⏸ <b>하던 경기가 있어요</b> · <span id="resumeInfo"></span></span><button type="button" id="resumeDiscard">버리고 새로 시작</button><button type="button" class="btn-main" id="resumeGo">▶ 이어 하기</button></div>
   <form class="form" onsubmit="return false">
     <div class="field"><span class="lb">팀 수</span><div class="seg" id="segTeams"></div></div>
     <div class="field"><span class="lb">경기 길이</span><div class="seg" id="segRounds"></div><p class="small" style="margin:6px 0 0">1이닝 = 모든 팀이 수비(투수) 한 번, 공격(타자) 한 번</p></div>
@@ -58,6 +59,7 @@
   </div>
   <div class="panel" id="panel"></div>
   <div class="tools">
+    <button id="tUndo" type="button" title="이번 문제를 시작한 때로 되돌려요" disabled>↶ 되돌리기</button>
     <button id="tSkip" type="button">턴 넘기기</button>
     <button id="tSwap" type="button">다른 문제로</button>
     <button id="tSim" type="button">확률 점검</button>

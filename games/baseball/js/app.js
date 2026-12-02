@@ -108,7 +108,8 @@ function newGame(){
   const set = currentSet(); if (!set) return;
   const teams = Array.from({length:cfg.teams}, (_,i) => ({name:cfg.names[i]||DEF_NAMES[i], color:COLORS[i], emb:`img/team${i+1}.webp`, score:0}));
   const modes = cfg.rounds === 4 ? ['pitch','bat','pitch','bat'] : ['pitch','bat'];
-  G = {items:set.items, deck:[], teams, modes, round:0, turn:0, order:[], derby:false, state:'roundIntro', cur:null};
+  G = {items:set.items, title:set.title||'', deck:[], teams, modes, round:0, turn:0, order:[], derby:false, state:'roundIntro', cur:null};
+  hist = [];
   buildOrder(); show('game'); go('roundIntro');
 }
 function buildOrder(ids){
@@ -138,6 +139,8 @@ function go(st){
     if (mode()==='bat') G.cur.forecast = PKEYS[Math.floor(Math.random()*4)];
     if (cfg.time) startTimer();
   }
+  if (st === 'roundIntro' || st === 'question') checkpoint();
+  saveGame();
   if (st === 'choose'){ if (G.cur.actor !== G.order[G.turn]) castFor(G.cur.actor); S3.toAim && S3.toAim(); setTimeout(() => { S3.showZone ? S3.showZone(G.state === 'choose' || G.state === 'anim') : $('zone').classList.remove('hide'); fitChoose(); }, 650); }
   render();
 }
@@ -168,7 +171,7 @@ function wrong(){ canPass() ? go('steal') : go('miss'); }
 function giveChance(j){
   if (G.state !== 'steal') return;
   G.cur.actor = j; G.cur.tried.push(j); G.cur.answered = false; G.cur.choice = null; G.cur.showRight = false;
-  G.state = 'question'; SFX.crowd(.25, 1); if (cfg.time) startTimer(); render();
+  G.state = 'question'; SFX.crowd(.25, 1); if (cfg.time) startTimer(); saveGame(); render();
 }
 function randomChance(){
   if (G.state !== 'steal' || G.cur.rolling) return;
@@ -317,7 +320,7 @@ function render(){
   }
 }
 function showEnd(){
-  clearInterval(timerId);
+  clearInterval(timerId); clearSave();
   const ranked = G.teams.slice().sort((a,b)=>b.score-a.score);
   const pod = [ranked[1],ranked[0],ranked[2]].filter(Boolean), h = {0:220,1:160,2:120};
   $('podium').innerHTML = pod.map(t => { const r = ranked.indexOf(t); return `<div class="pod" style="background:${t.color};height:${h[r]}px"><img src="${t.emb}" alt=""><span>${r+1}위</span><span>${esc(t.name)}</span><b>${t.score}점</b></div>`; }).join('');
@@ -332,17 +335,17 @@ function simTable(){
 }
 
 /* ---------- 이벤트 ---------- */
-const start = () => { SFX.init(); newGame(); };
+const start = () => { if (loadSave() && !confirm('하던 경기가 있어요. 지우고 새 경기를 시작할까요?')) return; SFX.init(); newGame(); };
 $('startBtn').onclick = start; $('again').onclick = start;
 document.addEventListener('pointerdown', () => SFX.init());
 $('tSound').onclick = () => { cfg.sound = !cfg.sound; saveCfg(); soundLabel(); SFX.init(); };
-$('toSetup').onclick = () => { show('setup'); renderSetup(); };
-$('tHome').onclick = () => { clearInterval(timerId); S3.skip(); playing = false; show('setup'); renderSetup(); };
+$('toSetup').onclick = () => { show('setup'); renderSetup(); updResume(); };
+$('tHome').onclick = () => { clearInterval(timerId); S3.skip(); playing = false; show('setup'); renderSetup(); updResume(); };
 $('tSkip').onclick = () => { if (!G || G.state==='anim') return; if (G.state==='roundIntro') return advance(); G.state='miss'; advance(); };
 $('tSwap').onclick = () => { if (G && ['question','reveal'].includes(G.state)) go('question'); };
 $('tSim').onclick = simTable; $('simClose').onclick = () => $('simDlg').close();
 $('stage').addEventListener('click', e => { if (G && G.state === 'anim' && !e.target.closest('#zone,.board')) skipAnim(); });
-$('teams').addEventListener('click', e => { const b = e.target.closest('[data-adj]'); if (!b) return; const t = G.teams[+b.dataset.adj]; t.score = Math.max(0, t.score + (+b.dataset.d)); renderBoard(); });
+$('teams').addEventListener('click', e => { const b = e.target.closest('[data-adj]'); if (!b) return; if (G.state === 'anim') return; checkpoint(); const t = G.teams[+b.dataset.adj]; t.score = Math.max(0, t.score + (+b.dataset.d)); checkpoint(); saveGame(); renderBoard(); });
 $('zone').addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (b && G.state==='choose'){ G.cur.zone = +b.dataset.z; render(); } });
 $('panel').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -401,3 +404,79 @@ window.addEventListener('bb-slow', () => {
   $('slowGo').onclick = () => { cfg.gfx = 'light'; saveCfg(); location.reload(); };
   $('slowNo').onclick = () => d.remove();
 });
+
+/* ---------- 되돌리기 · 새로고침 뒤 이어 하기 ----------
+   기록 시점: 라운드 소개·새 문제를 시작할 때, 점수를 손으로 고칠 때.
+   되돌리기를 누르면 '이번 문제를 시작한 때'로, 그 상태에서 한 번 더 누르면 앞 문제를 시작한 때로 돌아가요. */
+const KEY_GAME = 'educafe.baseball.game.v1';
+let hist = [];
+function pack(){                                         // 문제 목록은 한 번만 저장하고, 덱·현재 문제는 번호로
+  const idx = it => G.items.indexOf(it);
+  const o = Object.assign({}, G, {items:undefined, deck:G.deck.map(idx)});
+  if (G.cur) o.cur = Object.assign({}, G.cur, {item:idx(G.cur.item), rolling:false});
+  return JSON.stringify(o);
+}
+function unpack(str, items){
+  const o = JSON.parse(str); o.items = items; o.deck = o.deck.map(i => items[i]);
+  if (o.cur) o.cur.item = items[o.cur.item];
+  return o;
+}
+const keyOf = str => { const o = JSON.parse(str); return JSON.stringify([o.state, o.round, o.turn, o.derby, o.teams.map(t=>t.score), o.cur && o.cur.item, o.cur && o.cur.actor, o.cur && o.cur.tried.length, o.cur && o.cur.answered]); };
+function checkpoint(){
+  if (!G) return; const p = pack();
+  if (!hist.length || keyOf(hist[hist.length-1]) !== keyOf(p)) hist.push(p);
+  if (hist.length > 80) hist.splice(0, hist.length - 80);
+  updUndo();
+}
+function updUndo(){ const b = $('tUndo'); if (!b) return; b.disabled = !G || hist.length < 1 || (hist.length === 1 && keyOf(hist[0]) === keyOf(pack())); }
+function undo(){
+  if (!G || G.state === 'anim' || playing) return;
+  const now = keyOf(pack());
+  while (hist.length && keyOf(hist[hist.length-1]) === now) hist.pop();
+  if (!hist.length){ updUndo(); return; }
+  G = unpack(hist[hist.length-1], G.items);
+  if (G.cur){ G.cur.answered = false; G.cur.choice = null; G.cur.showRight = false; }
+  restoreView(); saveGame(); toast('한 단계 되돌렸어요');
+}
+function restoreView(){                                 // 저장된 상태를 화면에 다시 그리기 (새 문제를 뽑지 않음)
+  clearInterval(timerId); playing = false;
+  if (G.state === 'anim') G.state = 'choose';
+  S3.reset(); hideCut(); castFor(G.order[G.turn]); S3.showZone && S3.showZone(false);
+  show('game');
+  if (G.state === 'choose'){ if (G.cur.actor !== G.order[G.turn]) castFor(G.cur.actor); S3.toAim && S3.toAim(); setTimeout(() => { S3.showZone ? S3.showZone(G.state === 'choose') : $('zone').classList.remove('hide'); fitChoose(); }, 650); }
+  if (G.state === 'question' && cfg.time && !G.cur.answered) startTimer();
+  render(); updUndo();
+}
+function saveGame(){
+  if (!G) return;
+  const keep = {teams:cfg.teams, rounds:cfg.rounds, chances:cfg.chances, time:cfg.time, pitchSel:cfg.pitchSel, bars:cfg.bars, speed:cfg.speed, pass:cfg.pass};
+  try { localStorage.setItem(KEY_GAME, JSON.stringify({v:1, at:Date.now(), items:G.items, cfg:keep, g:pack(), hist})); }
+  catch(e){ try { hist = hist.slice(-10); localStorage.setItem(KEY_GAME, JSON.stringify({v:1, at:Date.now(), items:G.items, cfg:keep, g:pack(), hist})); } catch(e2){} }
+  updUndo();
+}
+function loadSave(){ try { const s = JSON.parse(localStorage.getItem(KEY_GAME) || 'null'); return s && s.v === 1 && s.g && Array.isArray(s.items) ? s : null; } catch(e){ return null; } }
+function clearSave(){ try { localStorage.removeItem(KEY_GAME); } catch(e){} hist = []; updResume(); }
+function updResume(){
+  const s = loadSave(), box = $('resumeBox'); if (!box) return;
+  box.classList.toggle('hide', !s || !$('game').classList.contains('hide'));
+  if (!s) return;
+  const g = JSON.parse(s.g), top = g.teams.slice().sort((a,b)=>b.score-a.score)[0];
+  const where = g.derby ? '홈런 더비' : `${Math.floor(g.round/2)+1}이닝 ${g.modes[g.round]==='pitch'?'수비':'공격'}`;
+  $('resumeInfo').textContent = `${g.title ? g.title + ' · ' : ''}${where} · ${g.teams.length}팀 · 1등 ${top.name} ${top.score}점`;
+}
+function resumeGame(){
+  const s = loadSave(); if (!s) return updResume();
+  Object.assign(cfg, s.cfg); saveCfg(); renderSetup();
+  G = unpack(s.g, s.items); hist = Array.isArray(s.hist) ? s.hist : [];
+  SFX.init(); restoreView(); toast('하던 경기를 이어서 해요');
+}
+function toast(msg){
+  let t = document.getElementById('bbToast');
+  if (!t){ t = document.createElement('div'); t.id = 'bbToast'; t.className = 'bbtoast'; t.setAttribute('role','status'); document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 2000);
+}
+$('tUndo').onclick = undo;
+$('resumeGo').onclick = resumeGame;
+$('resumeDiscard').onclick = () => { if (confirm('하던 경기를 지울까요? 점수와 진행 기록이 사라져요.')) clearSave(); };
+window.__bb = {get G(){ return G; }, get hist(){ return hist; }};
+updResume();

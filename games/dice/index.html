@@ -755,6 +755,7 @@ $('#pasteSave').onclick=()=>{
  toast(`${items.length}문항을 내 세트로 저장했어요${bad?` (객관식 ${bad}개는 정답을 보기에서 못 찾아 1번으로 정했어요)`:''}`,3000);
 };
 $('#mFull').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast('전체 화면을 열 수 없어요'))}catch(e){}};
+document.addEventListener('fullscreenchange',()=>{const b=document.querySelector('#mFull');if(b)b.textContent=document.fullscreenElement?'⛶ 전체 화면 끄기':'⛶ 전체 화면'});
 $('#startBtn').onclick=()=>{audio();startGame()};
 
 /* ===== 소리 ===== */

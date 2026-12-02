@@ -732,6 +732,7 @@ $('#endBtn').addEventListener('click',()=>{const b=$('#endBtn');if(b.dataset.c){
   setTimeout(()=>{delete b.dataset.c;b.textContent='게임 끝내기'},3000)});
 $('#sndBtn').addEventListener('click',()=>{muted=!muted;save(KEY_SOUND,muted);setSnd();if(!muted)SND.tick()});
 $('#fsBtn').addEventListener('click',()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}});
+document.addEventListener('fullscreenchange',()=>{const b=document.querySelector('#fsBtn');if(b)b.textContent=document.fullscreenElement?'⛶ 전체 화면 끄기':'⛶ 전체 화면'});
 document.addEventListener('keydown',e=>{
   if(!G||$('#game').classList.contains('hidden')||!$('#overlay').classList.contains('hidden'))return;
   if(G.phase==='q'&&/^[1-9]$/.test(e.key)){const b=$(`.choice[data-o="${+e.key-1}"]`);if(b)b.click()}

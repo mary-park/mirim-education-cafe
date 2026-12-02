@@ -148,3 +148,11 @@ table{border-collapse:collapse;font-size:15px;width:100%}td,th{border:1px solid 
 .slowtip button{font:inherit;font-size:15px;font-weight:700;padding:7px 12px;border-radius:10px;border:0;cursor:pointer}
 .slowtip #slowGo{background:#ffd23f;color:#1d1633}
 .slowtip #slowNo{background:rgba(255,255,255,.16);color:#fff}
+
+/* 새로고침 뒤 이어 하기 */
+.resume{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 18px;padding:14px 18px;border-radius:16px;background:light-dark(#fff3d6,#3a3014);border:2px dashed #e0b24e;font-size:17px}
+.resume>span:first-child{flex:1 1 320px}
+.resume .btn-main{font-size:20px;padding:8px 20px}
+.tools button:disabled{opacity:.45;cursor:not-allowed}
+.bbtoast{position:fixed;left:50%;top:18px;transform:translate(-50%,-20px);opacity:0;pointer-events:none;z-index:60;padding:10px 18px;border-radius:12px;background:#1d1633;color:#fff;font-size:17px;transition:.25s}
+.bbtoast.on{opacity:1;transform:translate(-50%,0)}
