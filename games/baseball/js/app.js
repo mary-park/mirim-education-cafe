@@ -111,8 +111,8 @@ function go(st){
   G.state = st; clearInterval(timerId);
   if (st === 'roundIntro' || st === 'question'){
     S3.reset(); hideCut();
-    const i = G.order[G.turn], tc = G.teams[i].color, oc = G.teams[(i+1) % G.teams.length].color;  // 상대 = 다음 팀 색
-    mode()==='pitch' ? S3.setCast(oc, tc) : S3.setCast(tc, oc);
+    const i = G.order[G.turn], me = G.teams[i], op = G.teams[(i+1) % G.teams.length];  // 상대 = 다음 팀
+    mode()==='pitch' ? S3.setCast(op.color, me.color, op.emb, me.emb) : S3.setCast(me.color, op.color, me.emb, op.emb);
     S3.showZone && S3.showZone(false);
   }
   if (st === 'miss') setTimeout(()=>SFX.groan(), 100);

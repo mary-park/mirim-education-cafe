@@ -73,7 +73,7 @@ const S3 = (() => {
       for (let k=0;k<n;k++){ if (Math.random() < .12) continue; const th = th0 + (k+.5)/n*len, rr = r + .5 + Math.random()*.6; crowd.push([Math.sin(th)*rr, y, Math.cos(th)*rr, Math.random()*6.28]); }
     }
   }
-  stands(21, 1.8, -1.2, 2.4, 9, 0x3a54a8);
+  stands(21, 1.8, -1.2, 2.4, 6, 0x3a54a8);   // 홈 뒤 관중석을 낮춰 중계 화면에 하늘이 보이게
   stands(R_FENCE+3, 4.2, Math.PI-1.15, 2.3, 8, 0xd0483e);
   const PAL = [0xff5a5f,0x3d7bff,0xffd23f,0xffffff,0x28c38a,0xff8ad1,0x8a6cff,0xff9f43];
   const crowdBody = new THREE.InstancedMesh(new THREE.SphereGeometry(.34, 10, 8), toon(0xffffff), crowd.length);
@@ -99,7 +99,7 @@ const S3 = (() => {
     const lamp = part(new THREE.BoxGeometry(7,4,.8), basic(0xfff6c8), .04); lamp.position.set(x,39,z); lamp.lookAt(0,0,-30); scene.add(lamp);
   });
   function cloud(x,y,z,s){ const g = new THREE.Group(); [[0,0,0,1],[1.1,.2,0,.8],[-1.1,.1,0,.75],[.4,.7,0,.7]].forEach(([a,b,c,r]) => { const p = new THREE.Mesh(new THREE.SphereGeometry(r*s, 16, 12), toon(0xffffff)); p.position.set(a*s,b*s,c); g.add(p); }); g.position.set(x,y,z); scene.add(g); }
-  cloud(-60,55,170,9); cloud(50,70,190,12); cloud(10,48,150,7); cloud(-80,60,-230,12); cloud(70,50,-210,10);
+  // 3D 구름 대신 그림 하늘(img/sky.webp)의 구름을 씀
 
   /* 캐릭터(2등신) */
   function chibi(o){
@@ -120,7 +120,10 @@ const S3 = (() => {
     head.add(part(new THREE.SphereGeometry(.45, 28, 22), 0xffd9b8));
     const helm = part(new THREE.SphereGeometry(.475, 28, 16, 0, Math.PI*2, 0, Math.PI/2.05), o.cap, .04); helm.position.y = .03; head.add(helm);
     const brim = part(new THREE.CylinderGeometry(.3,.3,.045,24), o.cap, .07); brim.scale.set(1,1,.8); brim.position.set(0,.05,.37); head.add(brim);
-    const star = new THREE.Mesh(new THREE.CircleGeometry(.09, 5), basic(o.mark||0xffffff)); star.position.set(0,.25,.43); star.rotation.x = -.5; head.add(star);
+    if (o.emb){   // 팀 엠블럼: 헬멧 앞 + 등번호 자리
+      const m1 = new THREE.Mesh(new THREE.PlaneGeometry(.34,.34), embMat(o.emb)); m1.position.set(0,.24,.445); m1.rotation.x = -.42; head.add(m1);
+      const m2 = new THREE.Mesh(new THREE.PlaneGeometry(.4,.4), embMat(o.emb)); m2.position.set(0,.72,-.325); m2.rotation.y = Math.PI; g.add(m2);
+    } else { const star = new THREE.Mesh(new THREE.CircleGeometry(.09, 5), basic(o.mark||0xffffff)); star.position.set(0,.25,.43); star.rotation.x = -.5; head.add(star); }
     for (const s of [-1,1]){
       const e = new THREE.Mesh(new THREE.SphereGeometry(.08, 14, 12), basic(0x1d1633)); e.scale.set(.8,1.35,.45); e.position.set(.16*s,-.06,.415); head.add(e);
       const hl = new THREE.Mesh(new THREE.SphereGeometry(.028, 8, 8), basic(0xffffff)); hl.position.set(.16*s+.025,-.02,.448); head.add(hl);
@@ -131,14 +134,19 @@ const S3 = (() => {
   }
   const hex = s => new THREE.Color(s).getHex();
   const CPU = {shirt:0xf4f6fb, cap:0x24366e, pants:0x24366e, mark:0xffd23f};
-  const teamLook = c => ({shirt:hex(c), cap:new THREE.Color(c).multiplyScalar(.6).getHex(), pants:0xf4f6fb, mark:0xffffff});
+  const teamLook = (c, emb) => ({shirt:hex(c), cap:new THREE.Color(c).multiplyScalar(.6).getHex(), pants:0xf4f6fb, mark:0xffffff, emb});
+  const embCache = {};
+  function embMat(src){
+    if (!embCache[src]){ const t = new THREE.TextureLoader().load(src); t.anisotropy = 4; embCache[src] = new THREE.MeshBasicMaterial({map:t, transparent:true, alphaTest:.05, depthWrite:false}); }
+    return embCache[src];
+  }
   const FIELD = {B1:[20.5,-23],B2:[10,-35],SS:[-10,-35],B3:[-20.5,-23],LF:[-30,-60],CF:[0,-72],RF:[30,-60]};
   let cast = new THREE.Group(); scene.add(cast);
   const C = {};
   const face = (o, x, z) => { o.rotation.y = Math.atan2(x - o.position.x, z - o.position.z); };
-  api.setCast = (offColor, defColor) => {
+  api.setCast = (offColor, defColor, offEmb, defEmb) => {
     scene.remove(cast); cast = new THREE.Group(); scene.add(cast);
-    const off = offColor ? teamLook(offColor) : CPU, def = defColor ? teamLook(defColor) : CPU;
+    const off = offColor ? teamLook(offColor, offEmb) : CPU, def = defColor ? teamLook(defColor, defEmb) : CPU;
     C.pitcher = chibi(def); C.pitcher.position.set(0,.3,-18.4); cast.add(C.pitcher);
     C.catcher = chibi(Object.assign({}, def, {glove:true})); C.catcher.position.set(0,0,1.0); C.catcher.rotation.y = Math.PI; C.catcher.scale.set(1,.8,1); cast.add(C.catcher);
     C.ump = chibi({shirt:0x2b2d42, cap:0x1b1c2e, pants:0x4a4e69, mark:0x2b2d42}); C.ump.position.set(.25,0,1.9); C.ump.rotation.y = Math.PI; cast.add(C.ump);
@@ -162,7 +170,7 @@ const S3 = (() => {
   /* 카메라 */
   const look = V3(0,1,0);
   const SHOTS = {
-    wide:  {pos:V3(2.2, 4.6, -33), look:V3(-.3, 1.0, 0), fov:20},
+    wide:  {pos:V3(2.2, 3.6, -33), look:V3(-.3, 2.6, 0), fov:26},
     aim:   {pos:V3(1.1, 2.15, -14), look:V3(0, .9, 0), fov:21},
     infield:{pos:V3(0, 17, 17), look:V3(0, 0, -20), fov:46},
     diamond:{pos:V3(0, 34, 24), look:V3(0, 0, -26), fov:44}
@@ -201,7 +209,7 @@ const S3 = (() => {
   function resize(){
     if (!host) return; W = host.clientWidth || 1; H = host.clientHeight || 1;
     R.setSize(W, H, false); cam.aspect = W/H;
-    const narrow = W/H < 1.25; SHOTS.aim.fov = narrow ? 30 : 21; SHOTS.wide.fov = narrow ? 32 : 22;
+    const narrow = W/H < 1.25; SHOTS.aim.fov = narrow ? 30 : 21; SHOTS.wide.fov = narrow ? 36 : 26;
     cam.updateProjectionMatrix();
   }
   /* 9칸 존: 화면 왼쪽(1·4·7) = +x 쪽 (투수 뒤에서 보므로) */
