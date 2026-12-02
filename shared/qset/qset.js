@@ -480,6 +480,15 @@
   // 게임 문항 [{q,a,ch?,ci?,img?,hint?}] → 머리글 포함 표준 탭 표 (그림 파일로 넣은 data: 그림은 빼고)
   function itemsToTsv(items) {
     var body = (items || []).filter(function (x) { return x && (x.q || x.img); }).map(function (x) {
+      // 다른 모양의 문항도 받기: {opts:[…]} (게임 안 형식), {w:[오답…]} (베이스볼·옛 형식)
+      if (!Array.isArray(x.ch) && Array.isArray(x.opts) && x.opts.length) x = Object.assign({}, x, { ch: x.opts.slice(0, 4), ci: x.opts.indexOf(x.a) });
+      else if (!Array.isArray(x.ch) && Array.isArray(x.w) && x.w.filter(Boolean).length) {
+        // 정답 자리는 문제 글자로 정해 늘 같은 곳에 둠 (복사할 때마다 바뀌지 않게, 모두 ①이 되지 않게)
+        var wr = x.w.filter(Boolean).slice(0, 3), h = 0, qs = String(x.q || "");
+        for (var k = 0; k < qs.length; k++) h = (h * 31 + qs.charCodeAt(k)) >>> 0;
+        var pos = h % (wr.length + 1); wr.splice(pos, 0, x.a);
+        x = Object.assign({}, x, { ch: wr, ci: pos });
+      }
       var mc = Array.isArray(x.ch) && x.ch.some(Boolean) && x.ci != null && x.ci >= 0;
       var ch = mc ? x.ch : ["", "", "", ""];
       var img = x.img && !/^data:/i.test(x.img) ? x.img : "";

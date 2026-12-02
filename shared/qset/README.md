@@ -68,8 +68,8 @@ EduQSet.copyItems(items)     // 세트를 머리글 포함 8열 탭 표로 복�
 |---|---|---|---|---|
 | 골든벨 퀴즈 | `EduQSet.parseTable` + `EduQSet.rowsToItems` | `downloadTemplate` | `copyItems` | ✔ |
 | 월척 낚시 퀴즈 | 〃 | 〃 | 〃 | ✔ |
-| 이번에는 선물입니다! | 〃 | 〃 | (단추 없음) | ✔ |
-| 주사위 퀴즈 여행 | 〃 (`requireAnswer`) | 〃 | (단추 없음) | ✔ |
-| 홈런! 퀴즈 베이스볼 | `EduQSet.parse` → `QSET.item` | 도구 줄 단추 | (단추 없음) | ✔ |
+| 이번에는 선물입니다! | 〃 | 〃 | `copyItems` (고른 세트) | ✔ |
+| 주사위 퀴즈 여행 | 〃 (`requireAnswer`) | 〃 | `copyItems` (고른 세트) | ✔ |
+| 홈런! 퀴즈 베이스볼 | `EduQSet.parse` → `QSET.item` | 도구 줄 단추 | `copyItems` (지금 세트, 오답 형식은 정답 자리를 고루 배치) | ✔ |
 
 게임 안의 `parseTable()`·`rowsToItems()`는 이 모듈을 부르는 한 줄짜리 연결 함수만 남아 있습니다. 해석 규칙을 바꿀 때는 **qset.js 한 곳만** 고치면 됩니다.

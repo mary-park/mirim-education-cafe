@@ -297,6 +297,7 @@ textarea{min-height:130px;resize:vertical;font-size:14px}
       <div class="btnrow">
         <button type="button" id="openFile">📂 엑셀 파일 열기</button>
         <button type="button" id="getTemplate">📄 양식 받기</button>
+        <button type="button" id="copyTsv" title="고른 세트를 엑셀·구글 시트에 붙일 표로 복사해요">📋 엑셀용 복사</button>
         <button type="button" id="togglePaste">✏️ 붙여넣기</button>
       </div>
       <input type="file" id="xlsFile" accept=".xlsx,.xls,.csv,.tsv,.txt,.json" hidden>
@@ -734,6 +735,7 @@ $('#xlsFile').onchange=async e=>{
   toast(`${made}개 세트, ${total}문항을 가져왔어요${bad?` (객관식 ${bad}개는 정답을 보기에서 못 찾아 1번으로 정했어요)`:''}`,3200);
  }catch(err){console.error(err);toast('파일을 읽지 못했어요. 인터넷 연결을 확인하거나, 엑셀에서 복사해 붙여넣기를 써 주세요',3600)}
 };
+$('#copyTsv').onclick=async()=>{const m=setMeta(),items=(m&&m.items)||[];const n=items.length,title=(m&&m.title)||'세트';if(!n){toast('복사할 문제가 없어요');return}const ok=await EduQSet.copyItems(items);toast(ok?`'${title}' ${n}문제를 엑셀용으로 복사했어요. 엑셀 A1 칸에 붙여넣으세요`:'복사하지 못했어요',3200)};
 $('#getTemplate').onclick=async()=>{const r=await EduQSet.downloadTemplate();toast(EduQSet.TEMPLATE_MSG[r],3000)};
 $('#togglePaste').onclick=()=>{const b=$('#pasteBox');b.hidden=!b.hidden;if(!b.hidden)$('#pasteTitle').focus()};
 $('#pasteSave').onclick=()=>{

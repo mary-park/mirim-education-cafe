@@ -53,6 +53,7 @@ function renderSetInfo(){
   if (s) info.innerHTML = `<b>${esc(s.title)}</b> · ${s.items.length}문항` + (s.items.length < 8 ? ' <span class="err">· 8문항 이상을 권장해요</span>' : '');
   else info.innerHTML = `<span class="err">${esc(cfg.source==='link' && linkErr ? linkErr : cfg.source==='saved' ? '세트를 골라 주세요' : cfg.source==='link' ? '공유 링크를 붙여넣고 불러오기를 누르세요' : '문제를 붙여넣어 주세요')}</span>`;
   $('mkShare').disabled = !s || !window.LZString;
+  $('copyTsv').disabled = !s || !window.EduQSet;
   $('startBtn').disabled = !s;
 }
 function renderSetup(){
@@ -84,6 +85,12 @@ $('mkShare').onclick = () => {
   const url = QSET.encode(s); $('shareOut').value = url; $('shareBox').classList.remove('hide');
   const n = url.length - QSET.SHARE_BASE.length;
   $('shareNote').textContent = `링크 길이 ${n.toLocaleString()}자 · ` + (n > 8000 ? '너무 길어요. 문항을 나누거나 JSON 파일로 공유하세요.' : n > 2000 ? '메신저에서 잘리지 않는지 확인해 주세요.' : '링크를 받은 사람은 누구나 문제 내용을 볼 수 있어요.');
+};
+$('copyTsv').onclick = async () => {
+  const s = currentSet(); if (!s || !window.EduQSet) return;
+  const ok = await EduQSet.copyItems(s.items), b = $('copyTsv');
+  b.textContent = ok ? `✓ ${s.items.length}문항 복사됨` : '복사 실패';
+  setTimeout(() => b.textContent = '📋 엑셀용 복사', 2000);
 };
 $('shareCopy').onclick = async () => { try { await navigator.clipboard.writeText($('shareOut').value); $('shareCopy').textContent = '복사됨'; } catch(e){ $('shareOut').select(); $('shareCopy').textContent = 'Ctrl+C로 복사'; } setTimeout(()=>$('shareCopy').textContent='복사', 1800); };
 const setVol = v => { cfg.volume = v/100; saveCfg(); SFX.init(); SFX.setVol(cfg.volume); $('vol1').value = $('vol2').value = v; };
