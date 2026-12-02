@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>퀴즈 오목 · 에듀케이션 카페</title>
+<link rel="icon" href="../../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="confetti" aria-hidden="true"></div>
+
+<!-- 1. 설정 -->
+<section id="setup" class="screen">
+  <a class="back" href="../../">☕ ← 에듀케이션 카페로</a>
+  <header class="hero">
+    <div class="mini" aria-hidden="true"><i class="b"></i><i></i><i class="w"></i><i class="w"></i><i class="b"></i><i></i><i></i><i class="w"></i><i class="b"></i></div>
+    <div>
+      <h1>퀴즈 오목</h1>
+      <p>문제를 맞히면 돌 1개! 먼저 한 줄을 완성하는 쪽이 이겨요.</p>
+    </div>
+  </header>
+  <div class="sgrid">
+    <div class="card">
+      <h2>1. 방식</h2>
+      <div class="opts" id="wayOpts">
+        <button aria-pressed="true" data-v="class">🖥 교실 모둠 대항</button>
+        <button disabled title="4단계에서 만들어요">📱 태블릿 1대1 (준비 중)</button>
+      </div>
+      <h2>2. 판 고르기</h2>
+      <div class="modes" id="modeOpts"></div>
+      <div class="field" id="sizeField"><span>오목 판 크기</span><div class="opts" id="sizeOpts"></div></div>
+      <div class="field"><span>판 수</span><div class="opts" id="bestOpts"></div></div>
+    </div>
+    <div class="card">
+      <h2>3. 모둠</h2>
+      <div class="field"><span>모둠 수</span><select id="groups"></select></div>
+      <div class="field"><span>돌 놓는 학생</span><select id="members"><option value="0">번호 안 보이기</option><option value="3">3명씩 돌아가기</option><option value="4">4명씩 돌아가기</option><option value="5">5명씩 돌아가기</option><option value="6">6명씩 돌아가기</option></select></div>
+      <label class="check"><input type="checkbox" id="reshuffle"> 판마다 모둠 다시 섞기</label>
+      <h2 style="margin-top:16px">4. 시간</h2>
+      <div class="field"><span>문제 제한 시간</span><div class="opts" id="qtOpts"></div></div>
+      <div class="field"><span>돌 놓기 상의</span><div class="opts" id="ptOpts"></div></div>
+      <p class="note">시간이 끝나면 객관식은 오답, 주관식은 정답이 공개돼요. 돌 놓기 시간은 끝나도 강제로 넘기지 않고 빨갛게만 알려 줘요.</p>
+      <h2 style="margin-top:16px">5. 문제 세트</h2>
+      <select id="setSel" style="width:100%"></select>
+      <p class="note" id="setInfo"></p>
+      <label class="check" style="margin-top:12px"><input type="checkbox" id="threat"> 위험 알림 (다음 한 수로 완성되는 칸 깜빡이기)</label>
+    </div>
+  </div>
+  <div class="go"><button class="main" id="toLineup">모둠 편성하기 ▶</button></div>
+</section>
+
+<!-- 2. 모둠 편성 -->
+<section id="lineup" class="screen lineup" hidden>
+  <button id="backSetup">← 설정으로</button>
+  <h1 style="margin-top:12px">모둠 편성</h1>
+  <p class="note">모둠을 무작위로 섞어 흑·백에 번갈아 나눠요. 차례는 항상 흑 → 백 → 흑 → 백 순서예요.</p>
+  <div class="deck" id="deck"></div>
+  <div class="teams" id="teams" hidden></div>
+  <p class="note" id="oddNote" style="text-align:center"></p>
+  <p class="firstbox" id="firstBox"></p>
+  <div class="row" style="justify-content:center;margin-top:18px">
+    <button id="reshuffleBtn">🎲 다시 섞기</button>
+    <button class="main" id="startBtn">이대로 시작 ▶</button>
+  </div>
+</section>
+
+<!-- 3. 게임 -->
+<section id="game" hidden>
+  <div class="score" id="score"></div>
+  <div class="play">
+    <div class="boardbox"><div class="board" id="board"></div><div class="lock" id="lock"><span>문제를 맞히면 돌을 놓을 수 있어요</span></div></div>
+    <aside>
+      <div class="card" id="panel"></div>
+      <div class="tools">
+        <button id="undo" title="Z">↶ 되돌리기</button>
+        <button id="swap">다른 문제</button>
+        <button id="pass">차례 넘기기</button>
+        <button id="end">판 끝내기</button>
+        <label><input type="checkbox" id="threat2"> 위험 알림</label>
+      </div>
+      <div class="tools">
+        <button id="full">⛶ 전체 화면</button>
+        <button id="quit">처음으로</button>
+        <a class="back" href="../../" style="margin:0">☕ 카페로</a>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- 4. 최종 결과 -->
+<section id="final" class="screen final" hidden></section>
+
+<div id="toast" hidden></div>
+
+<script src="../goldenbell/samples.js"></script>
+<script src="js/samples.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/flow.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

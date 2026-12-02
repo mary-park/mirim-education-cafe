@@ -10,21 +10,26 @@
 |---|---|---|
 | 1 | 판 엔진 + 자동 테스트 | ✅ 완료 |
 | 2 | 진행 흐름: 문제 → 맞히면 돌 놓기 / 틀리면 정답 공개 → 다음 차례, 되돌리기·판 끝내기·배지 | ✅ 완료 |
-| 3 | 교실 모둠 대항 화면 | 대기 |
+| 3 | 실제 게임 화면 `index.html`: 설정 · 모둠 편성 · 판 수(1판/3판2승/5판3승) · 문제 제한 시간 · 돌 놓기 상의 시간 · 판 결과 · 최종 결과 | ✅ 완료 |
 | 4 | 태블릿 1대1 화면 | 대기 |
 | 5 | 문제 세트 연결 (`shared/qset/qset.js`) | 대기 |
 | 6 | 연출 · 효과음 · 돌 테마 | 대기 |
-| 7 | 태블릿용 링크·QR, `apps.json` 등록 | 대기 |
+| 7 | 태블릿용 링크·QR | 대기 (`apps.json`에는 `brewing`으로 먼저 등록함) |
 
 ## 폴더 구성
 
 ```
 games/omok/
+├─ index.html                게임 화면 (설정 → 모둠 편성 → 게임 → 최종 결과)
+├─ style.css
+├─ js/samples.js             퀴즈 오목 예시 세트 (window.OMOK_SAMPLES)
+├─ js/app.js                 화면 · 타이머 · 키보드
 ├─ js/engine.js              판 엔진 (화면과 분리, 브라우저 window.OmokEngine / 노드 require)
 ├─ js/flow.js                진행 흐름 (window.OmokFlow) — engine.js 다음에 불러옴
 └─ test/
    ├─ engine.test.js         판 엔진 테스트 17개
-   ├─ flow.test.js           진행 흐름 테스트 12개 — node --test games/omok/test/*.test.js
+   ├─ flow.test.js           진행 흐름 테스트 12개
+   ├─ match.test.js          여러 판 승부 테스트 7개 — node --test games/omok/test/*.test.js
    └─ engine-preview.html    시험판 (문제 맞히고 돌 놓기, 차례 배경색, 결과 배지)
 ```
 
@@ -56,3 +61,10 @@ question(문제) ──정답──▶ place(돌 놓기) ──▶ 다음 색 �
 - **문제를 맞혀야만** `place()`가 돌을 놓음 (question·wrong 단계에서는 무시)
 - `answer(g, 맞음)` · `check(g, 보기번호)`(객관식 자동 채점) · `next` · `place` · `undo`(한 단계씩) · `swapQuestion` · `pass` · `endNow` · `awards`(정답왕·결정적 한 수·철벽 수비)
 - 화면 배경은 지금 차례 색을 따름: 흑 차례 = 어두운 배경, 백 차례 = 밝은 배경
+
+## 게임 화면 (`index.html` · `js/app.js`)
+
+- 설정 저장 키 `eduCafe.omok.cfg.v1` · 문제 세트: 퀴즈 오목 예시, 내 세트(`eduCafe.goldenbell.sets.v1`), 골든벨 예시 세트(`../goldenbell/samples.js`)
+- 타이머: 문제 시간이 끝나면 객관식은 오답, 주관식은 정답 공개. 돌 놓기 상의 시간은 끝나도 강제로 넘기지 않고 빨간 안내만. ⏸(P)로 일시정지
+- 키보드: 1~4 보기 · Enter/Space 다음 차례·정답 보기 · Enter 다음 판 · Z 되돌리기 · P 타이머 멈춤
+- 여러 판 승부: `createMatch` · `finishGame` · `nextGame` · `matchAwards` (`js/flow.js`)

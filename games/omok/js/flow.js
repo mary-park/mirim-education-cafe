@@ -143,7 +143,66 @@
   }
   const colorOfGroup = (g, grp) => (g.lineup.black.includes(grp) ? BLACK : WHITE);
 
-  const api = { createGame, turn, question, isChoice, check, answer, next, place, endNow, swapQuestion, pass, undo, awards, colorOfGroup };
+  /* ---------- 여러 판 승부 (기획서 3-2·3-3) ----------
+     bestOf 1/3/5 → 먼저 ceil(bestOf/2)판 이긴 색이 우승. 비긴 판도 판 수에 셈.
+     bestOf판을 다 했는데 승수가 같으면 전체 맞힌 문제 수 → 같으면 무승부.
+     선공은 첫 판 무작위, 다음 판부터 교대. reshuffle이면 판마다 모둠 다시 섞기 */
+  function createMatch(opts = {}) {
+    const rnd = opts.rnd || Math.random;
+    const m = { opts: { ...opts, rnd }, bestOf: opts.bestOf || 1, games: [], wins: { 1: 0, 2: 0 },
+                correct: { 1: 0, 2: 0 }, groupTotals: {}, done: false, champion: 0, decidedBy: null, current: null };
+    m.current = createGame({ ...opts, rnd });
+    return m;
+  }
+  const winsNeeded = m => Math.ceil(m.bestOf / 2);
+
+  /* 지금 판이 over가 되면 호출 → 기록하고 우승이 정해졌는지 판단 */
+  function finishGame(m) {
+    const g = m.current;
+    if (!g || g.phase !== 'over' || g.recorded) return false;
+    g.recorded = true;
+    m.games.push({ winner: g.winner, outcome: g.outcome, first: g.first, correct: { ...g.colorCorrect },
+                   decisive: g.decisive, lineup: g.lineup });
+    if (g.winner) m.wins[g.winner]++;
+    m.correct[BLACK] += g.colorCorrect[BLACK]; m.correct[WHITE] += g.colorCorrect[WHITE];
+    for (const grp in g.stats) {
+      const t = m.groupTotals[grp] || (m.groupTotals[grp] = { asked: 0, correct: 0, stones: 0, blocks: 0, decisive: 0 });
+      for (const k of ['asked', 'correct', 'stones', 'blocks']) t[k] += g.stats[grp][k];
+      if (+grp === g.decisive) t.decisive++;
+    }
+    const need = winsNeeded(m);
+    if (m.wins[BLACK] >= need || m.wins[WHITE] >= need) {
+      m.done = true; m.champion = m.wins[BLACK] >= need ? BLACK : WHITE; m.decidedBy = 'wins';
+    } else if (m.games.length >= m.bestOf) {
+      m.done = true;
+      if (m.wins[BLACK] !== m.wins[WHITE]) { m.champion = m.wins[BLACK] > m.wins[WHITE] ? BLACK : WHITE; m.decidedBy = 'wins'; }
+      else if (m.correct[BLACK] !== m.correct[WHITE]) { m.champion = m.correct[BLACK] > m.correct[WHITE] ? BLACK : WHITE; m.decidedBy = 'correct'; }
+      else { m.champion = 0; m.decidedBy = 'draw'; }
+    }
+    return true;
+  }
+
+  /* 다음 판 시작 (우승이 정해지지 않았을 때) */
+  function nextGame(m) {
+    if (m.done) return null;
+    const prev = m.current, o = m.opts;
+    const lineup = o.reshuffle ? E.makeLineup(prev.lineup.order.length, o.rnd) : prev.lineup;
+    m.current = createGame({ ...o, lineup, first: E.other(prev.first) });
+    return m.current;
+  }
+
+  /* 대국 전체 배지: 모둠 누적 기록 기준 (색과 상관없이) */
+  function matchAwards(m) {
+    const groups = Object.keys(m.groupTotals).map(Number);
+    const top = key => {
+      const max = Math.max(0, ...groups.map(x => m.groupTotals[x][key]));
+      return max > 0 ? groups.filter(x => m.groupTotals[x][key] === max) : [];
+    };
+    return { quizKing: top('correct'), decisive: top('decisive'), wall: top('blocks') };
+  }
+
+  const api = { createGame, turn, question, isChoice, check, answer, next, place, endNow, swapQuestion, pass, undo, awards, colorOfGroup,
+    createMatch, finishGame, nextGame, matchAwards, winsNeeded };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OmokFlow = api;
 })(typeof window !== 'undefined' ? window : globalThis);
