@@ -481,6 +481,43 @@ table.fishes .em img.fi{width:30px;height:26px;margin-right:2px}
 .legend img.fi{width:24px;height:20px}
 .best img.fi{width:40px;height:32px}
 .swim,.swim.r{filter:none;opacity:.8;transform:none}.swim img{display:block;height:auto}
+/* 전설 효과 */
+.legendfx{position:fixed;inset:0;z-index:80;pointer-events:none;overflow:hidden}
+.lf-glow{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(255,236,150,.28) 0%,rgba(255,200,60,.22) 40%,rgba(255,170,0,.08) 75%);animation:lfglow 4.2s ease-out forwards}
+@keyframes lfglow{0%{opacity:0}10%{opacity:1}75%{opacity:.9}100%{opacity:0}}
+.lf-rays{position:absolute;left:50%;top:45%;width:180vmax;height:180vmax;margin:-90vmax 0 0 -90vmax;background:repeating-conic-gradient(rgba(255,220,90,.32) 0 7deg,rgba(255,220,90,0) 7deg 18deg);mask:radial-gradient(circle,transparent 0 18%,#000 30%,transparent 62%);-webkit-mask:radial-gradient(circle,transparent 0 18%,#000 30%,transparent 62%);animation:lfrays 4.2s linear forwards}
+@keyframes lfrays{0%{opacity:0;transform:rotate(0) scale(.6)}12%{opacity:1}80%{opacity:.8}100%{opacity:0;transform:rotate(80deg) scale(1.1)}}
+.legendfx i{position:absolute;top:-8%;border-radius:50%;animation:lffall linear both}
+.legendfx i.coin{background:radial-gradient(circle at 35% 30%,#FFF6C2 0 18%,#FFD54A 20% 55%,#D99A16 57% 100%);border:2px solid #A56B0A}
+.legendfx i.star{border-radius:0;background:#FFE27A;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+@keyframes lffall{0%{transform:translateY(0) rotate(0);opacity:0}8%{opacity:1}85%{opacity:1}100%{transform:translateY(118vh) rotate(var(--sp));opacity:0}}
+.lf-banner{position:absolute;left:0;right:0;top:12%;display:flex;justify-content:center}
+.lf-banner span{font-family:"Jua";font-size:clamp(36px,7vw,84px);color:#FFE27A;padding:6px 34px;border-radius:999px;background:rgba(80,45,0,.55);text-shadow:0 4px 0 #A56B0A,0 0 30px #FFD54A;animation:lfban 4.2s cubic-bezier(.3,1.5,.5,1) forwards}
+@keyframes lfban{0%{transform:scale(.2);opacity:0}12%{transform:scale(1.08);opacity:1}20%{transform:scale(1)}82%{opacity:1}100%{opacity:0;transform:scale(1.05)}}
+.legendfx.still .lf-rays{animation:none;opacity:.6}.legendfx.still .lf-banner span{animation:none}
+/* 오늘의 어항 */
+.aq-title{font-size:30px;margin:26px 0 10px}
+.dex{max-width:760px;margin:0 auto 16px;background:#FFF8EA;border:2px solid #F0D9A8;border-radius:18px;padding:12px 16px;text-align:left}
+.dex-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:17px}.dex-h span{font-family:"Jua";font-size:20px;color:#B5791E}
+.dex-bar{height:10px;border-radius:5px;background:#EFE3CC;margin:8px 0 10px;overflow:hidden}.dex-bar span{display:block;height:100%;background:linear-gradient(90deg,#3B9A5A,#F2B33D)}
+.dex-row{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+.dx{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#fff;border:2px solid #E8DCC4}
+.dx img.fi{width:80%;height:80%;filter:brightness(0) opacity(.18)}
+.dx.on{border-color:var(--rc);box-shadow:inset 0 0 0 2px #fff,0 2px 0 var(--rc)}.dx.on img.fi{filter:none}
+.tanks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;text-align:left}
+.tank{display:flex;flex-direction:column;border-radius:20px;overflow:hidden;border:3px solid var(--tc);background:#fff;box-shadow:0 4px 0 var(--tc)}
+.tank-h{display:flex;justify-content:space-between;align-items:baseline;padding:8px 14px;background:var(--tc);color:#fff;font-family:"Jua";font-size:22px}.tank-h small{font-size:16px;font-family:inherit;opacity:.95}
+.tank-w{flex:1;display:flex;flex-wrap:wrap;gap:8px;padding:12px 12px 30px;min-height:130px;background:linear-gradient(#E9D7A8,#E9D7A8) bottom/100% 22px no-repeat,linear-gradient(#BDE8F6,#5FB8DE);align-content:flex-start}
+.ft{position:relative;width:84px;background:rgba(255,255,255,.88);border:2px solid var(--rc);border-radius:14px;padding:6px 4px 5px;text-align:center}
+.ft img.fi{width:56px;height:44px}
+.ft b{display:block;font-size:13px;line-height:1.2;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft em{display:block;font-style:normal;font-size:11px;color:#E2A72E;letter-spacing:-1px;min-height:13px}
+.ft.r-junk em{color:#8A8F98;letter-spacing:0}
+.ft i{position:absolute;right:-6px;top:-8px;font-style:normal;font-family:"Jua";font-size:15px;background:var(--rc);color:#fff;border-radius:999px;padding:1px 7px;border:2px solid #fff}
+.ft.r-c5{background:radial-gradient(circle,#FFF8D6,#FFE7A0);box-shadow:0 0 12px #FFD54A}
+.tank .empty{margin:auto;color:#2F6F8F;font-size:15px}
+.tank-lost{padding:6px 14px;font-size:14px;color:#5F6B7A;background:#F3F5F7}
+@media (max-width:600px){.ft{width:72px}.ft img.fi{width:48px;height:38px}.aq-title{font-size:24px}}
 </style>
 </head>
 <body>
@@ -1094,7 +1131,14 @@ Object.assign(SFX,{
   c2(){[784,988,1319].forEach((f,i)=>tone(f,.18,{type:"triangle",t:i*.08,v:.13}))},
   c3(){[659,784,988,1319,1568].forEach((f,i)=>tone(f,.18,{type:"triangle",t:i*.07,v:.14}))},
   c4(){[523,659,784,1047].forEach((f,i)=>tone(f,.22,{type:"square",t:i*.1,v:.07}));tone(1047,.7,{type:"triangle",t:.42,v:.15})},
-  c5(){[523,523,523,698,880,1047,880,1047,1319].forEach((f,i)=>tone(f,i>6?.5:.16,{type:"triangle",t:i*.13,v:.16}));noise(.9,{v:.12,f:7000,t:.2})}
+  c5(){ /* 전설: 약 3초짜리 큰 팡파르 (드럼 → 빰빰빰빠밤 → 화음) */
+    noise(.35,{v:.9,f:220});noise(.35,{v:.9,f:220,t:.18});noise(.5,{v:1,f:260,t:.36});
+    const lead=[[392,.14,0],[392,.14,.16],[392,.14,.32],[523,.5,.48],[466,.14,1.02],[523,.14,1.18],[587,.14,1.34],[659,.9,1.5]];
+    lead.forEach(([f,d,t])=>{tone(f,d+.08,{type:"square",t,v:.12});tone(f*2,d,{type:"triangle",t,v:.2});tone(f/2,d,{type:"sawtooth",t,v:.06})});
+    [523,659,784,1047].forEach(f=>{tone(f,1.4,{type:"triangle",t:1.5,v:.16});tone(f,1.4,{type:"sine",t:1.5,v:.12})});
+    noise(1.6,{v:.35,f:9000,t:1.5});
+    [1568,2093,2637,3136,2637,3136,4186].forEach((f,i)=>tone(f,.25,{type:"sine",t:2.1+i*.09,v:.08}));
+  },
 });
 
 /* ---------- 게임 준비 ---------- */
@@ -1227,6 +1271,15 @@ function castScene(){
     <g transform="translate(696 447)"><g class="cs-splash" fill="#D6F3FF" ${B}><path d="M-38 4 q-8 -30 6 -44 q4 22 14 30 q2 -40 18 -54 q10 30 2 60 q14 -22 30 -26 q-4 24 -18 34z"/><circle cx="-56" cy="-34" r="6"/><circle cx="50" cy="-48" r="7"/><circle cx="64" cy="-18" r="5"/></g></g>
   </svg>`;
 }
+/* 전설 물고기: 화면 전체 황금빛 효과 */
+function legendFX(){
+  const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const el=document.createElement("div"); el.className="legendfx"+(reduce?" still":"");
+  const bits=reduce?"":Array.from({length:46},(_,i)=>{const x=Math.random()*100,d=Math.random()*1.6,dur=1.8+Math.random()*1.6,sz=14+Math.random()*22,coin=i%3!==0;
+    return `<i class="${coin?"coin":"star"}" style="left:${x}%;width:${sz}px;height:${sz}px;animation-delay:${d}s;animation-duration:${dur}s;--sp:${(Math.random()*720-360)|0}deg"></i>`}).join("");
+  el.innerHTML=`<div class="lf-glow"></div><div class="lf-rays"></div>${bits}<div class="lf-banner"><span>✨ 전설의 월척! ✨</span></div>`;
+  document.body.appendChild(el); setTimeout(()=>el.remove(),4200);
+}
 let castT=null;
 function cast(team,rodId){
   pushHist();
@@ -1267,7 +1320,7 @@ function reveal(team,f,pts){
   if(f.r==="c4"||legend){
     const rw=$("#mRw"),cols=legend?["#F2B33D","#FFE27A","#E4572E","#fff"]:["#8E5CC9","#C9A6F2","#2F6FB5","#fff"];
     for(let k=0;k<(legend?30:18);k++){const sp=document.createElement("span");sp.className="spark";const a=Math.PI*2*k/18+Math.random()*.3,d=140+Math.random()*130;sp.style.setProperty("--x",Math.cos(a)*d+"px");sp.style.setProperty("--y",Math.sin(a)*d+"px");sp.style.background=cols[k%4];rw.appendChild(sp);setTimeout(()=>sp.remove(),1000)}
-    if(legend){const fl=document.createElement("div");fl.className="flash";document.body.appendChild(fl);setTimeout(()=>fl.remove(),600)}
+    if(legend){const fl=document.createElement("div");fl.className="flash";document.body.appendChild(fl);setTimeout(()=>fl.remove(),600);legendFX()}
   }
   $("#mDone").onclick=()=>{closeModal();renderGame();renderScores([team])};
 }
@@ -1332,6 +1385,26 @@ function openReview(k){
     addSet(`${game.title} · 틀린 문제`,items);persistSets();toast(`'${game.title} · 틀린 문제' 세트로 저장했어요 (${items.length}문제)`)};
 }
 $("#gReview").onclick=()=>openReview(0);
+/* 오늘의 어항: 팀마다 잡은 물고기를 도감처럼 */
+const RRANK={c5:5,c4:4,c3:3,c2:2,c1:1,junk:0,lost:-1};
+function aquariumHTML(sorted){
+  const allFish=["c1","c2","c3","c4","c5"].flatMap(k=>FISH[k].map(f=>({n:f[1],e:f[0],r:k,gold:!!f[3]})));
+  const found=new Set(); game.teams.forEach(t=>t.catch.forEach(c=>{if(!isFail(c.r))found.add(c.n)}));
+  const dex=`<div class="dex"><div class="dex-h"><b>📖 우리 반 물고기 도감</b><span>${found.size} / ${allFish.length}종 발견</span></div>
+    <div class="dex-bar"><span style="width:${Math.round(found.size/allFish.length*100)}%"></span></div>
+    <div class="dex-row">${allFish.map(f=>`<span class="dx ${found.has(f.n)?"on":""}" style="--rc:${RAR[f.r].color}" title="${found.has(f.n)?esc(f.n):"아직 못 찾은 물고기"}">${fimg(f.n,f.e,f.gold)}</span>`).join("")}</div></div>`;
+  const tanks=sorted.map(t=>{
+    const g={}; let lost=0;
+    t.catch.forEach(c=>{if(c.r==="lost"){lost++;return}(g[c.n]=g[c.n]||{...c,cnt:0}).cnt++});
+    const list=Object.values(g).sort((a,b)=>RRANK[b.r]-RRANK[a.r]||b.pts-a.pts);
+    const fishN=t.catch.filter(c=>!isFail(c.r)).length;
+    return `<div class="tank" style="--tc:${t.color}">
+      <div class="tank-h"><span>${esc(t.emoji+" "+t.name)}</span><small>${fishN}마리 · ${t.score}점</small></div>
+      <div class="tank-w">${list.length?list.map(c=>`<div class="ft r-${c.r}" style="--rc:${RAR[c.r].color}">${fimg(c.n,c.e,c.gold)}<b>${esc(c.n)}</b><em>${c.r==="junk"?"꽝":"★".repeat(RAR[c.r].stars)}</em>${c.cnt>1?`<i>×${c.cnt}</i>`:""}</div>`).join(""):`<p class="empty">오늘은 빈 어항이에요… 다음엔 꼭! 🎣</p>`}</div>
+      ${lost?`<div class="tank-lost">💨 놓친 큰 물고기 ${lost}마리</div>`:""}
+    </div>`}).join("");
+  return `<h3 class="aq-title">🐠 오늘의 어항</h3>${dex}<div class="tanks">${tanks}</div>`;
+}
 function showResult(silent){
   if(!silent)sfx("end");
   const sorted=game.teams.map((t,i)=>({...t,i})).sort((a,b)=>b.score-a.score);
@@ -1343,6 +1416,7 @@ function showResult(silent){
     ${best?`<div class="best">🏆 오늘의 월척: ${esc(best.team)} · ${fishSpan(best)} ${esc(best.n)} (${RAR[best.r].name}, ${best.pts}점)</div>`:""}
     ${junk?`<p class="hint" style="margin:8px 0 0">바다에서 쓰레기도 ${junk}개 건졌어요. 바다가 조금 깨끗해졌어요! 🌊</p>`:""}
     <div class="podium">${rows}</div>
+    ${aquariumHTML(sorted)}
     <div class="acts">${missedQs().length?`<button class="sun" id="mReview">📝 틀린 문제 복습 (${missedQs().length})</button>`:""}<button id="mBoard">바다 다시 보기</button><button class="primary" id="mAgain">같은 세트로 한 판 더</button></div>`);
   $("#mBoard").onclick=()=>{closeModal();renderGame()};
   if($("#mReview"))$("#mReview").onclick=()=>openReview(0);
