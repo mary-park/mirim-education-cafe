@@ -59,6 +59,7 @@ svg .fill { fill: currentColor; stroke: none; }
 .footer-inner { max-width: 1180px; margin: 0 auto; padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .footer-icons { display: flex; gap: 8px; color: var(--yellow); }
 .footer-icons svg { width: 24px; height: 24px; }
+.footer-copy { flex-basis: 100%; padding-top: 12px; border-top: 1px solid rgba(241, 228, 212, 0.2); font-size: 13px; color: rgba(241, 228, 212, 0.7); }
 
 /* 공통 블록 */
 .page-title { display: flex; flex-direction: column; gap: 8px; margin-bottom: 28px; }

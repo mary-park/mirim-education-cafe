@@ -61,6 +61,7 @@ function renderFooter() {
     <div class="footer-inner">
       <span>${window.CAFE_CONFIG.siteName} · 교실과 일상을 위한 웹앱 보드게임 카페</span>
       <span class="footer-icons">${ICONS.dice}${ICONS.meeple}${ICONS.coffee}</span>
+      <small class="footer-copy">© 에듀케이션 카페</small>
     </div>`;
 }
 
