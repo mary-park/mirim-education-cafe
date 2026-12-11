@@ -2,7 +2,7 @@
    두 가지 방식: 교실 모둠 대항(#game) / 태블릿 1대1 마주 보기(#duel)
    로직은 engine.js(판)·flow.js(차례·대국)에 있고, 여기서는 화면과 타이머만 다룹니다. */
 {
-const E = window.OmokEngine, F = window.OmokFlow;
+const E = window.OmokEngine, F = window.OmokFlow, AI = window.OmokAI, SFX = window.OmokSFX;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nm = c => (c === E.BLACK ? '흑' : '백'), cls = c => (c === E.BLACK ? 'b' : 'w');
@@ -16,19 +16,26 @@ const MODE_INFO = {
   sadrop: { label: '사목 낙하', sub: '7×6 · 조금 어려워요', best: 1, hard: true }
 };
 const DEF = { way: 'class', mode: 'sam', size: 9, bestOf: 3, groups: 4, members: 4, reshuffle: false, qTime: 30, pTime: 15,
-  set: 'o:omok-low-mix', threat: true, big: false, choiceOnly: true, tap: 2 };
+  set: 'o:omok-low-mix', threat: true, big: false, choiceOnly: true, tap: 2,
+  hint: 3, theme: 'go', sound: true, vol: 70, foe: 'friend', level: 'easy' };
 let cfg = { ...DEF };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch (e) {}
 if (!MODE_INFO[cfg.mode]) cfg.mode = 'sam';
 if (cfg.way !== 'duel') cfg.way = 'class';
+if (!['go', 'cookie', 'paw'].includes(cfg.theme)) cfg.theme = 'go';
+if (!AI.LEVELS[cfg.level]) cfg.level = 'easy';
+if (cfg.foe !== 'cpu') cfg.foe = 'friend';
+SFX.set({ on: cfg.sound, vol: cfg.vol });
 const save = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {} };
 const names = { 1: '', 2: '' };          // 1대1 이름 (저장하지 않음)
 const DUEL = () => cfg.way === 'duel';
+const CPU = () => DUEL() && cfg.foe === 'cpu';         // 컴퓨터와 대결: 나 = 흑(아래), 컴퓨터 = 백(위)
+const THEMES = { go: '⚫⚪ 바둑돌', cookie: '🍪 쿠키', paw: '🐾 발자국' };
 
 /* 문제 세트 목록: 오목 예시 · 내 세트 · 골든벨 예시 */
 function gbItem(it) {
   if (!Array.isArray(it)) return it;
-  const [q, a, ch, img] = it;
+  const [q, a, ch, img] = it;   // 골든벨 예시 배열 형식
   if (Array.isArray(ch) && ch.length >= 2) {
     const ci = typeof a === 'number' ? a - 1 : ch.indexOf(a);
     return { q, a: ch[ci], ch, ci, img };
@@ -75,6 +82,17 @@ function drawSetup() {
   opts($('qtOpts'), [[0, '끄기'], [20, '20초'], [30, '30초'], [60, '60초']], cfg.qTime, v => cfg.qTime = +v);
   opts($('ptOpts'), [[0, '끄기'], [15, '15초'], [30, '30초']], cfg.pTime, v => cfg.pTime = +v);
   opts($('tapOpts'), [[2, '두 번 눌러 놓기'], [1, '한 번에 놓기']], cfg.tap, v => cfg.tap = +v);
+  opts($('foeOpts'), [['friend', '👫 친구와 마주 보기'], ['cpu', '🤖 컴퓨터와']], cfg.foe, v => cfg.foe = v);
+  opts($('lvOpts'), Object.entries(AI.LEVELS).map(([k, l]) => [k, l.label]), cfg.level, v => cfg.level = v);
+  $('lvField').hidden = !CPU(); $('nameWField').hidden = CPU();
+  $('nameBLabel').textContent = CPU() ? '● 내 이름 (흑)' : '● 흑 (아래쪽)';
+  $('nameB').placeholder = CPU() ? '나' : '흑돌';
+  $('duelNote').textContent = CPU() ? '혼자 연습하는 모드예요. 컴퓨터도 문제를 풀고, 맞히면 돌을 놓아요. 이름은 저장하지 않아요.'
+    : '이름은 저장하지 않아요. 태블릿을 책상에 눕혀 두고 마주 앉아요. 세로로 두면 판이 더 커요.';
+  opts($('hintOpts'), [[0, '끄기'], [3, '판마다 3번'], [99, '마음껏']], cfg.hint, v => cfg.hint = +v);
+  opts($('themeOpts'), Object.entries(THEMES).map(([k, t]) => [k, `<span class="tdemo t-${k}"><span class="stone b"></span><span class="stone w"></span></span>${t.split(' ')[1]}`]), cfg.theme, v => { cfg.theme = v; applyTheme(); });
+  opts($('soundOpts'), [[1, '🔊 켜기'], [0, '🔇 끄기']], cfg.sound ? 1 : 0, v => { cfg.sound = v === '1'; SFX.set({ on: cfg.sound }); if (cfg.sound) { SFX.init(); SFX.stone(); } });
+  $('vol').value = cfg.vol; $('volTxt').textContent = cfg.vol; $('vol').disabled = !cfg.sound;
   $('groups').value = cfg.groups; $('members').value = cfg.members;
   $('reshuffle').checked = cfg.reshuffle; $('threat').checked = cfg.threat; $('big').checked = cfg.big;
   $('choiceOnly').checked = cfg.choiceOnly; $('nameB').value = names[1]; $('nameW').value = names[2];
@@ -83,6 +101,7 @@ function drawSetup() {
   const groups = [...new Set(sets.map(s => s.group))];
   $('setSel').innerHTML = groups.map(gp => `<optgroup label="${esc(gp)}">${sets.filter(s => s.group === gp).map(s => `<option value="${esc(s.key)}" ${s.key === cfg.set ? 'selected' : ''}>${esc(s.title)} (${s.items.length}문항)</option>`).join('')}</optgroup>`).join('');
   const cur = sets.find(s => s.key === cfg.set);
+  $('delSet').hidden = !(cur && cur.key.startsWith('m:'));
   if (cur) {
     const choice = cur.items.filter(F.isChoice).length, use = playItems(cur).length, [lo, hi] = recommend();
     let info = `객관식 ${choice} · 주관식 ${cur.items.length - choice}문항 · 이 판에 권장 약 ${lo}~${hi}문항`;
@@ -106,6 +125,127 @@ $('choiceOnly').onchange = () => { cfg.choiceOnly = $('choiceOnly').checked; dra
 $('nameB').oninput = () => names[1] = $('nameB').value.trim();
 $('nameW').oninput = () => names[2] = $('nameW').value.trim();
 $('setSel').onchange = () => { cfg.set = $('setSel').value; drawSetup(); save(); };
+$('vol').oninput = () => { cfg.vol = +$('vol').value; $('volTxt').textContent = cfg.vol; SFX.set({ vol: cfg.vol }); save(); };
+$('vol').onchange = () => { SFX.init(); SFX.stone(); };
+function applyTheme() { document.body.dataset.theme = cfg.theme; }
+function soundIcons() { for (const id of ['soundBtn', 'dSound']) { $(id).textContent = cfg.sound ? '🔊' : '🔇'; $(id).setAttribute('aria-pressed', String(!cfg.sound)); } }
+const toggleSound = () => { cfg.sound = !cfg.sound; SFX.set({ on: cfg.sound }); save(); soundIcons(); if (cfg.sound) { SFX.init(); SFX.stone(); } toast(cfg.sound ? '소리를 켰어요' : '소리를 껐어요'); };
+$('soundBtn').onclick = toggleSound; $('dSound').onclick = toggleSound;
+
+/* ---------- 문제 세트 만들기 (5단계): 표 붙여넣기 · 엑셀 · 공유 링크 — 공통 문제 라이브러리 shared/qset/qset.js ---------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function readMine() { try { const a = JSON.parse(localStorage.getItem(SETS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function writeMine(list) { try { localStorage.setItem(SETS_KEY, JSON.stringify(list)); return true; } catch (e) { toast('브라우저 저장 공간이 꽉 찼어요'); return false; } }
+const cleanItem = x => { const o = { q: String(x.q || '').trim(), a: String(x.a ?? '').trim() };
+  if (Array.isArray(x.ch) && x.ch.filter(c => String(c || '').trim()).length >= 2 && Number.isInteger(x.ci)) { o.ch = [0, 1, 2, 3].map(j => String(x.ch[j] || '')); o.ci = Math.min(3, Math.max(0, x.ci)); o.a = o.ch[o.ci]; }
+  if (x.img && /^https?:\/\//i.test(x.img)) o.img = x.img; if (x.hint) o.hint = String(x.hint).trim(); return o; };
+/* 내 세트에 저장(같은 이름·같은 문제면 다시 만들지 않음) → 그 세트를 고름 */
+function addMine(title, items) {
+  const list = readMine(), clean = items.map(cleanItem).filter(x => x.q && x.a);
+  const same = list.find(s => s && s.title === title && JSON.stringify((s.items || []).map(cleanItem)) === JSON.stringify(clean));
+  const set = same || { id: uid(), title, items: clean, updated: Date.now() };
+  if (!same) { list.unshift(set); if (!writeMine(list)) return null; }
+  cfg.set = 'm:' + set.id; save(); return set;
+}
+
+/* 표 붙여넣기 창 */
+const modal = $('pasteModal');
+$('pasteOpen').onclick = () => { modal.hidden = false; $('pasteInfo').textContent = ''; $('pasteTitle').focus(); };
+$('pasteCancel').onclick = () => { modal.hidden = true; };
+modal.addEventListener('click', e => { if (e.target === modal) modal.hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) modal.hidden = true; });
+$('pasteSave').onclick = () => {
+  const rows = EduQSet.parseTable($('pasteBox').value);
+  if (!rows.length) { $('pasteInfo').textContent = '붙여넣은 내용이 없어요'; return; }
+  const r = EduQSet.rowsToItems(rows, { requireAnswer: true });
+  if (!r.items.length) { $('pasteInfo').textContent = '문제를 찾지 못했어요. A열 문제 · B열 정답 순서인지 확인해 주세요'; return; }
+  const title = $('pasteTitle').value.trim() || `새 세트 ${new Date().toLocaleDateString('ko-KR')}`;
+  if (!addMine(title, r.items)) return;
+  modal.hidden = true; $('pasteBox').value = ''; $('pasteTitle').value = '';
+  drawSetup();
+  toast(`'${title}' ${r.items.length}문제를 저장했어요${r.noAns ? ` · 정답 빈칸 ${r.noAns}줄은 뺐어요` : ''}${r.bad ? ` · 객관식 ${r.bad}개는 정답을 ①로 정해 뒀어요` : ''}`);
+};
+
+/* 엑셀 파일 열기 (브라우저 안에서만 읽음, 서버로 보내지 않음). 시트마다 세트 하나 */
+const XLSX_SRCS = ['https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'];
+let xlsxP = null;
+function loadXlsx() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  return xlsxP || (xlsxP = new Promise((res, rej) => { let k = 0; const next = () => { if (k >= XLSX_SRCS.length) { xlsxP = null; rej(new Error('load')); return; }
+    const sc = document.createElement('script'); sc.src = XLSX_SRCS[k++]; sc.onload = () => window.XLSX ? res(window.XLSX) : next(); sc.onerror = () => { sc.remove(); next(); }; document.head.appendChild(sc); }; next(); }));
+}
+$('openFile').onclick = () => { $('xlsFile').value = ''; $('xlsFile').click(); };
+$('xlsFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const base = f.name.replace(/\.[^.]+$/, '');
+  try {
+    let sheets;
+    if (/\.(csv|tsv|txt)$/i.test(f.name)) sheets = [{ name: base, rows: EduQSet.parseTable(await f.text()) }];
+    else {
+      toast('엑셀 파일을 읽는 중이에요…');
+      const X = await loadXlsx(), wb = X.read(await f.arrayBuffer(), { type: 'array' });
+      sheets = wb.SheetNames.map(n => ({ name: n, rows: X.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: '' }) }));
+    }
+    let made = 0, total = 0, first = null;
+    for (const sh of sheets) {
+      const r = EduQSet.rowsToItems(sh.rows, { requireAnswer: true }); if (!r.items.length) continue;
+      const set = addMine(sheets.length > 1 ? `${base} · ${sh.name}` : base, r.items); if (!set) break;
+      first = first || set; made++; total += r.items.length;
+    }
+    if (!made) { toast('문제를 찾지 못했어요. A열 문제 · B열 정답 형식인지 확인해 주세요'); return; }
+    cfg.set = 'm:' + first.id; save(); drawSetup();
+    toast(`${made}개 세트, ${total}문제를 가져왔어요`);
+  } catch (err) { console.error(err); toast('파일을 읽지 못했어요. 인터넷 연결을 확인하거나 표 붙여넣기를 써 주세요'); }
+};
+$('getTemplate').onclick = async () => { const r = await EduQSet.downloadTemplate(); toast(EduQSet.TEMPLATE_MSG[r]); };
+$('delSet').onclick = () => {
+  if (!cfg.set.startsWith('m:')) return;
+  if (!confirmQuit.armedFor('del')) { toast('한 번 더 누르면 이 세트를 지워요 (다른 게임의 내 세트에서도 사라져요)'); return; }
+  writeMine(readMine().filter(s => 'm:' + s.id !== cfg.set)); cfg.set = ''; save(); drawSetup(); toast('세트를 지웠어요');
+};
+
+/* 공유 링크: 골든벨과 같은 형식(#s=, 서버 없이 주소 안에 압축). 힌트도 함께 담음 */
+function b64u(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function unb64u(str) { str = str.replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '='; const b = atob(str), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+async function encodeSet(title, items) {
+  const rows = items.map(cleanItem).map(x => { const mc = F.isChoice(x), url = x.img || '', r = [x.q, x.a];
+    if (mc || url || x.hint) r.push(mc ? x.ch : 0, mc ? x.ci : 0); if (url || x.hint) r.push(url); if (x.hint) r.push(x.hint); return r; });
+  const bytes = new TextEncoder().encode(JSON.stringify({ v: 2, t: title, i: rows }));
+  if ('CompressionStream' in window) { try { const st = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw')); return 'z' + b64u(new Uint8Array(await new Response(st).arrayBuffer())); } catch (e) {} }
+  return 'u' + b64u(bytes);
+}
+async function decodeSet(code) {
+  let bytes = unb64u(code.slice(1));
+  if (code[0] === 'z') { const st = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')); bytes = new Uint8Array(await new Response(st).arrayBuffer()); }
+  const o = JSON.parse(new TextDecoder().decode(bytes));
+  return { title: String(o.t || '공유받은 세트'), items: (o.i || []).map(([q, a, ch, ci, img, hint]) => cleanItem({ q, a, ch: Array.isArray(ch) ? ch : null, ci: +ci || 0, img, hint })).filter(x => x.q && x.a) };
+}
+async function copyText(t) { try { await navigator.clipboard.writeText(t); } catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (_) {} ta.remove(); } }
+$('copyLink').onclick = async () => {
+  const set = allSets().find(s => s.key === cfg.set); if (!set || !set.items.length) { toast('문제 세트를 골라 주세요'); return; }
+  const url = location.href.split('#')[0] + '#s=' + await encodeSet(set.title, set.items);
+  await copyText(url); toast(`링크를 복사했어요 (${url.length.toLocaleString()}자). 링크 안에 정답도 들어 있어요`);
+};
+let shared = null;
+async function checkHash() {
+  const h = location.hash, mm = h.match(/[#&]s=([zu][A-Za-z0-9_-]+)/); if (!mm) return;
+  try {
+    shared = await decodeSet(mm[1]);
+    if (!shared.items.length) throw new Error('empty');
+    /* 같은 주소에 &way=duel · &mode=sam 이 있으면 방식·판도 미리 고름 (태블릿용 링크) */
+    const way = (h.match(/[#&]way=(\w+)/) || [])[1], mode = (h.match(/[#&]mode=(\w+)/) || [])[1];
+    if (way === 'duel' || way === 'class') cfg.way = way;
+    if (mode && MODE_INFO[mode]) { cfg.mode = mode; cfg.bestOf = MODE_INFO[mode].best; }
+    $('sharedTitle').textContent = `${shared.title} (${shared.items.length}문제)`; $('sharedBanner').hidden = false; drawSetup();
+  } catch (e) { toast('공유 링크를 읽지 못했어요. 링크가 잘렸는지 확인해 주세요'); }
+}
+function adoptShared() {
+  if (!shared) return; const set = addMine(shared.title, shared.items);
+  $('sharedBanner').hidden = true; history.replaceState(null, '', location.pathname + location.search);
+  drawSetup(); return set;
+}
+$('sharedSave').onclick = () => { if (adoptShared()) toast('내 세트에 저장했어요'); };
+$('sharedPlay').onclick = () => { if (adoptShared()) $('toLineup').click(); };
 
 /* ---------- 화면 전환 ---------- */
 function show(id) {
@@ -117,7 +257,7 @@ function show(id) {
 function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2200); }
 
 /* 모둠/선수 이름: 모둠 대항은 "3모둠", 1대1은 입력한 이름(없으면 흑돌·백돌) */
-const gname = x => DUEL() ? (names[x] || (x === 1 ? '흑돌' : '백돌')) : x + '모둠';
+const gname = x => !DUEL() ? x + '모둠' : CPU() && x === 2 ? `🤖 컴퓨터(${AI.LEVELS[cfg.level].label})` : (names[x] || (x === 1 ? (CPU() ? '나' : '흑돌') : '백돌'));
 const gnames = list => list.map(gname).join(' · ');
 
 /* ---------- 모둠 편성 ---------- */
@@ -142,7 +282,7 @@ function shuffleLineup() {
 $('toLineup').onclick = () => {
   const set = allSets().find(s => s.key === cfg.set);
   if (!set || !set.items.length) { toast('문제 세트를 골라 주세요'); return; }
-  if (DUEL()) { const f = Math.random() < 0.5 ? E.BLACK : E.WHITE; startMatch({ order: [1, 2], black: [1], white: [2] }, f); toast(`${gname(f === E.BLACK ? 1 : 2)} 먼저 시작해요!`); return; }
+  if (DUEL()) { const f = Math.random() < 0.5 ? E.BLACK : E.WHITE; startMatch({ order: [1, 2], black: [1], white: [2] }, f); toast(CPU() && f === E.WHITE ? '컴퓨터가 먼저 시작해요!' : `${gname(f === E.BLACK ? 1 : 2)} 먼저 시작해요!`); return; }
   show('lineup'); shuffleLineup();
 };
 $('backSetup').onclick = () => { drawSetup(); show('setup'); };
@@ -151,6 +291,11 @@ $('startBtn').onclick = () => startMatch(lineup, first);
 
 /* ---------- 게임 공통 ---------- */
 let m = null, reveal = false, hoverCol = -1, answering = false, ghost = -1;
+let hint = { key: '', text: '', drop: -1 };      // 지금 문제에 쓴 힌트 (문제가 바뀌면 사라짐)
+let lastThreats = 0;                              // 위험 알림 소리: 위험 칸이 새로 생길 때만
+const cpu = { id: 0, says: '', picked: -1 };      // 컴퓨터 차례 진행 (예약된 동작)
+const cpuTurn = () => !!m && CPU() && G().phase !== 'over' && F.turn(G()).color === E.WHITE;
+const qKey = g => [m.games.length, g.turns.count, g.q, g.history.length].join('|');
 const G = () => m.current;
 const bEl = () => $(DUEL() ? 'dboard' : 'board');
 function startMatch(lu, firstColor) {
@@ -158,6 +303,8 @@ function startMatch(lu, firstColor) {
   m = F.createMatch({ mode: cfg.mode, size: cfg.mode === 'omok' ? cfg.size : undefined, bestOf: cfg.bestOf, lineup: lu, first: firstColor,
     members: DUEL() ? 0 : cfg.members, reshuffle: !DUEL() && cfg.reshuffle, questions: playItems(set) });
   $('threat2').checked = cfg.threat;
+  $('duel').classList.toggle('cpu', CPU());
+  cpuCancel(); soundIcons();
   setupBoard(); show(DUEL() ? 'duel' : 'game'); render();
 }
 function setupBoard() {
@@ -165,20 +312,25 @@ function setupBoard() {
   el.style.gridTemplateColumns = `repeat(${b.cols},minmax(0,1fr))`;
   for (const x of [el, $('duel')]) x.style.setProperty('--ar', `${b.cols}/${b.rows}`);
   el.innerHTML = b.cells.map((_, i) => `<button class="cell" data-i="${i}" aria-label="${Math.floor(i / b.cols) + 1}행 ${i % b.cols + 1}열"></button>`).join('');
-  reveal = false; answering = false; ghost = -1;
+  reveal = false; answering = false; ghost = -1; lastThreats = 0; hint = { key: '', text: '', drop: -1 };
+  G().hintsUsed = { 1: 0, 2: 0 };
 }
 function render() {
   const g = G(), over = g.phase === 'over', t = F.turn(g);
   document.body.dataset.turn = over ? (g.winner === E.WHITE ? 'w' : g.winner === E.BLACK ? 'b' : 'w') : cls(t.color);
   if (g.phase !== 'place') ghost = -1;
+  if (g.phase !== 'question' || hint.key !== qKey(g)) hint = { key: '', text: '', drop: -1 };
   renderBoard();
   DUEL() ? renderDuel() : renderClass();
   syncTimer();
+  cpuDrive();
 }
 function renderBoard() {
   const g = G(), b = g.board, t = F.turn(g), over = g.phase === 'over', el = bEl();
   const last = E.lastMove(b), win = last && last.win ? last.win : [];
   const thr = (DUEL() ? cfg.threat : $('threat2').checked) && !over ? E.threats(b) : [];
+  if (thr.length > lastThreats) SFX.threat();
+  lastThreats = thr.length;
   const placing = g.phase === 'place';
   el.classList.toggle('placing', placing);
   el.style.setProperty('--hov', t.color === E.BLACK ? '#1d1a18' : '#fff');
@@ -198,7 +350,29 @@ function renderBoard() {
 }
 const winsDots = c => m.bestOf > 1 ? `<span class="wins">${Array.from({ length: F.winsNeeded(m) }, (_, i) => `<i class="${i < m.wins[c] ? 'on' : ''}"></i>`).join('')}</span>` : '';
 const timerHtml = () => `<div class="timer" id="timer"><div class="bar"><i id="tbar" style="width:100%"></i></div><span class="sec" id="tsec"></span><button id="tpause" title="P">⏸</button></div><p class="timeup" id="timeup" hidden></p>`;
-const choicesHtml = item => `<div class="choices">${item.ch.map((c, i) => `<button data-ch="${i}">${i + 1}. ${esc(c)}</button>`).join('')}</div>`;
+const choicesHtml = (item, cpuSide) => `<div class="choices">${item.ch.map((c, i) => {
+  const gone = i === hint.drop, cls2 = cpuSide && cpu.picked >= 0 ? (i === item.ci ? ' ok' : i === cpu.picked ? ' no' : '') : '';
+  return `<button ${cpuSide ? 'data-cpu' : `data-ch="${i}"`} class="${gone ? 'gone' : ''}${cls2}" ${gone || cpuSide ? 'disabled' : ''}>${i + 1}. ${esc(c)}</button>`; }).join('')}</div>`;
+/* 💡 힌트: 세트의 힌트 → 없으면 객관식은 틀린 보기 하나 지우기, 주관식은 정답의 첫 소리(초성) */
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const chosung = s => [...String(s)].map(ch => { const c = ch.charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 ? CHO[Math.floor(c / 588)] : ch === ' ' ? ' ' : ch; }).join('');
+function hintLeft(g, color) { return cfg.hint >= 99 ? Infinity : Math.max(0, cfg.hint - ((g.hintsUsed || {})[color] || 0)); }
+function hintHtml(g, color) {
+  if (!cfg.hint) return '';
+  if (hint.key === qKey(g)) return hint.text ? `<p class="hinttxt">💡 ${esc(hint.text)}</p>` : '';
+  const left = hintLeft(g, color);
+  return `<div class="hintrow"><button class="hintbtn" data-hint ${left ? '' : 'disabled'}>💡 힌트${cfg.hint < 99 ? ` <small>(${left}번 남음)</small>` : ''}</button></div>`;
+}
+function useHint(g) {
+  const t = F.turn(g), item = F.question(g);
+  if (g.phase !== 'question' || !item || hint.key === qKey(g) || !hintLeft(g, t.color)) return;
+  g.hintsUsed = g.hintsUsed || { 1: 0, 2: 0 }; g.hintsUsed[t.color]++;
+  hint = { key: qKey(g), text: '', drop: -1 };
+  if (item.hint) hint.text = item.hint;
+  else if (F.isChoice(item)) { const wrong = item.ch.map((_, i) => i).filter(i => i !== item.ci && String(item.ch[i]).trim()); hint.drop = wrong[Math.floor(Math.random() * wrong.length)]; hint.text = '틀린 보기 하나를 지웠어요'; }
+  else hint.text = `첫 소리: ${chosung(item.a)} (${[...String(item.a).replace(/\s/g, '')].length}글자)`;
+  SFX.hint(); render();
+}
 const whyText = g => ({ line: `${g.board.n}목 완성!`, full: '판이 가득 찼어요 — 맞힌 문제 수로 승부', ended: '판을 끝냈어요 — 맞힌 문제 수로 승부' }[g.outcome]);
 const roundBtn = () => m.done ? `<button class="main" data-act="toFinal">${m.bestOf > 1 ? '최종 결과 보기 ▶' : '결과 화면 ▶'}</button>`
   : `<button class="main" data-act="nextGame">다음 판 ▶</button>`;
@@ -216,7 +390,7 @@ function renderClass() {
   const p = $('panel'), item = F.question(g);
   const head = `<div class="turn"><span class="dot ${cls(t.color)}"></span><div>${nm(t.color)} · ${t.group}모둠 차례<small>${t.student ? t.student + '번 학생이 풀고 놓아요' : '모둠이 함께 풀어요'}</small></div></div>`;
   if (g.phase === 'question') {
-    p.innerHTML = head + timerHtml() + (item.img ? `<img class="qimg" src="${esc(item.img)}" alt="">` : '') + `<p class="qtext">${esc(item.q)}</p>` + (F.isChoice(item) ? choicesHtml(item)
+    p.innerHTML = head + timerHtml() + (item.img ? `<img class="qimg" src="${esc(item.img)}" alt="">` : '') + `<p class="qtext">${esc(item.q)}</p>` + hintHtml(g, t.color) + (F.isChoice(item) ? choicesHtml(item)
       : reveal ? `<p class="ans">정답: <b>${esc(item.a)}</b></p><div class="row"><button class="main" data-j="1">⭕ 맞혔어요</button><button data-j="0">❌ 틀렸어요</button></div>`
                : `<div class="row"><button class="main" data-reveal>정답 보기</button></div>`);
   } else if (g.phase === 'place') {
@@ -250,9 +424,12 @@ function zoneHtml(g, c, mine) {
   if (g.phase === 'over') {
     html += g.winner === c ? `<p class="msg ok">이겼어요! 🎉</p>` : g.winner ? `<p class="msg no">아쉽게 졌어요</p>` : `<p class="msg">비겼어요</p>`;
     html += `<p class="waiting">${whyText(g)}${m.bestOf > 1 ? ` · ${m.wins[c]}승 ${m.wins[E.other(c)]}패` : ''}</p><div class="row">${roundBtn()}</div>`;
+  } else if (CPU() && c === E.WHITE) {
+    html += cpuZoneHtml(g, item);
   } else if (mine) {
     if (g.phase === 'question') {
-      html += timerHtml() + (item.img ? `<img class="qimg" src="${esc(item.img)}" alt="">` : '') + `<p class="qtext">${esc(item.q)}</p>` + (choice ? choicesHtml(item)
+      html += timerHtml() + (item.img ? `<img class="qimg" src="${esc(item.img)}" alt="">` : '') + `<p class="qtext">${esc(item.q)}</p>` + hintHtml(g, c) + (choice ? choicesHtml(item)
+        : reveal && CPU() ? `<p class="ans">정답: <b>${esc(item.a)}</b></p><p class="waiting">내 답이 맞았나요? 스스로 판정해요</p><div class="row"><button class="main" data-j="1">⭕ 맞았어요</button><button data-j="0">❌ 틀렸어요</button></div>`
         : reveal ? `<p class="ans">정답: <b>${esc(item.a)}</b></p><p class="waiting">${esc(other)}이(가) 맞았는지 판정해요</p>`
                  : `<p class="waiting">답을 말한 뒤 눌러요</p><div class="row"><button class="main" data-reveal>정답 보기</button></div>`);
     } else if (g.phase === 'place') {
@@ -260,6 +437,10 @@ function zoneHtml(g, c, mine) {
     } else if (g.phase === 'wrong') {
       html += `<p class="msg no">아쉬워요!</p><p class="ans">정답: <b>${esc(item.a)}</b></p><div class="row"><button class="main" data-next>다음 ▶</button></div>`;
     }
+  } else if (CPU()) {
+    html += g.phase === 'question' ? `<p class="waiting">🤖 컴퓨터가 문제를 푸는 중… 같이 풀어 봐요!</p>`
+      : g.phase === 'place' ? `<p class="waiting">🤖 컴퓨터가 돌을 놓을 곳을 고르는 중… 어디를 막을지 생각해 봐요</p>`
+      : `<p class="waiting">🤖 컴퓨터가 틀렸어요. 곧 내 차례예요!</p>`;
   } else {
     if (g.phase === 'question' && reveal && !choice) {
       html += `<p class="ans">정답: <b>${esc(item.a)}</b></p><p class="waiting">${esc(other)}의 답이 맞았나요?</p><div class="row"><button class="main" data-j="1">⭕ 맞았어요</button><button data-j="0">❌ 틀렸어요</button></div>`;
@@ -270,9 +451,40 @@ function zoneHtml(g, c, mine) {
   return html;
 }
 
+/* 컴퓨터 쪽 영역: 문제와 보기를 그대로 보여 주고, 고른 답을 표시 */
+function cpuZoneHtml(g, item) {
+  if (g.phase === 'question') {
+    const body = F.isChoice(item) ? choicesHtml(item, true) : cpu.says ? `<p class="ans">🤖 "${esc(cpu.says)}"</p>` : '';
+    return `<p class="qtext">${esc(item.q)}</p>${body}<p class="waiting">${cpu.picked >= 0 || cpu.says ? '' : '🤖 생각하는 중…'}</p>`;
+  }
+  if (g.phase === 'place') return `<p class="msg ok">🤖 정답!</p><p class="waiting">돌을 놓을 곳을 고르는 중…</p>`;
+  return `<p class="msg no">🤖 틀렸어요!</p><p class="ans">정답: <b>${esc(item.a)}</b></p>`;
+}
+/* 컴퓨터 차례 진행: 문제 풀기 → (정답) 돌 놓기 / (오답) 정답 공개 뒤 넘기기. 한 번에 하나씩 예약 */
+function cpuCancel() { clearTimeout(cpu.id); cpu.id = 0; cpu.says = ''; cpu.picked = -1; }
+function cpuDrive() {
+  if (!cpuTurn() || cpu.id) return;
+  const g = G(), item = F.question(g), slow = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.5 : 1;
+  const later = (ms, fn) => { cpu.id = setTimeout(() => { cpu.id = 0; if (m && G() === g && cpuTurn()) fn(); }, ms * slow); };
+  if (g.phase === 'question') {
+    later(1400 + Math.random() * 1200, () => {
+      const ok = AI.answers(cfg.level);
+      if (F.isChoice(item)) { const wrong = item.ch.map((_, i) => i).filter(i => i !== item.ci); cpu.picked = ok ? item.ci : wrong[Math.floor(Math.random() * wrong.length)]; }
+      else cpu.says = ok ? item.a : '음… 모르겠어요';
+      renderDuel();
+      later(900, () => { cpu.says = ''; cpu.picked = -1; F.answer(g, ok); ok ? SFX.correct() : SFX.wrong(); afterChange(); });
+    });
+  } else if (g.phase === 'place') {
+    later(700 + Math.random() * 500, () => { const p = AI.chooseMove(g.board, E.WHITE, cfg.level); if (p) placeAt(g, p.r, p.c); });
+  } else if (g.phase === 'wrong') later(1800, () => { if (F.next(g)) afterChange(); });
+}
+
 function afterChange() {
   const g = G();
-  if (g.phase === 'over' && !g.recorded) { F.finishGame(m); if (g.outcome === 'line') confetti(); }
+  if (g.phase === 'over' && !g.recorded) {
+    F.finishGame(m);
+    if (g.outcome === 'line') { confetti(); SFX.win(); cutin(g); } else SFX.draw();
+  }
   render();
 }
 
@@ -282,7 +494,8 @@ function syncTimer() {
   const g = G(), key = [m.games.length, g.recorded, g.turns.count, g.phase, g.q, reveal, g.history.length].join('|');
   if (key !== T.key) {
     T.key = key; T.fired = false; T.paused = false; T.used = 0; T.start = performance.now();
-    T.kind = g.phase === 'question' && !reveal && !answering && cfg.qTime ? 'q' : g.phase === 'place' && cfg.pTime ? 'p' : '';
+    T.kind = cpuTurn() ? '' : g.phase === 'question' && !reveal && !answering && cfg.qTime ? 'q' : g.phase === 'place' && cfg.pTime ? 'p' : '';
+    T.lastSec = -1;
     T.total = T.kind === 'q' ? cfg.qTime : T.kind === 'p' ? cfg.pTime : 0;
     clearInterval(T.id); if (T.kind) T.id = setInterval(tick, 100);
   }
@@ -301,6 +514,7 @@ function tick() {
   const left = leftSec(), bar = $('tbar'), sec = $('tsec'), box = $('timer'), pb = $('tpause');
   if (bar) bar.style.width = (left / T.total * 100) + '%';
   if (sec) sec.textContent = Math.ceil(left);
+  if (left <= 5 && left > 0 && !T.paused && Math.ceil(left) !== T.lastSec) { T.lastSec = Math.ceil(left); SFX.tick(); }
   if (box) { box.classList.toggle('low', left <= 5 && left > 0); box.classList.toggle('paused', T.paused); }
   if (pb) pb.textContent = T.paused ? '▶' : '⏸';
   $('dPause').textContent = T.paused ? '▶' : '⏸';
@@ -309,7 +523,7 @@ function tick() {
     const g = G();
     if (T.kind === 'q' && g.phase === 'question') {
       const item = F.question(g);
-      if (F.isChoice(item)) { markChoices(-1, item.ci); answering = true; setTimeout(() => { answering = false; F.answer(g, false); afterChange(); }, 900); toast('시간이 끝났어요!'); }
+      if (F.isChoice(item)) { markChoices(-1, item.ci); answering = true; SFX.wrong(); setTimeout(() => { answering = false; F.answer(g, false); afterChange(); }, 900); toast('시간이 끝났어요!'); }
       else { reveal = true; render(); toast('시간이 끝났어요! 정답을 확인해요'); }
     } else if (T.kind === 'p') { const tu = $('timeup'); if (tu) { tu.hidden = false; tu.textContent = '⏰ 상의 시간이 끝났어요! 얼른 놓아요'; } }
   }
@@ -317,18 +531,21 @@ function tick() {
 
 /* ---------- 입력 ---------- */
 function markChoices(picked, ci) {
-  document.querySelectorAll('.choices button').forEach((x, k) => { x.disabled = true; if (k === ci) x.classList.add('ok'); else if (k === picked) x.classList.add('no'); });
+  document.querySelectorAll('.choices button[data-ch]').forEach(x => { const k = +x.dataset.ch; x.disabled = true; if (k === ci) x.classList.add('ok'); else if (k === picked) x.classList.add('no'); });
 }
 function onPanelClick(e) {
   const btn = e.target.closest('button'); if (!btn || !m) return;
   const g = G();
+  if (btn.hasAttribute('data-hint')) { useHint(g); return; }
+  if (cpuTurn() && !btn.dataset.act) return;
   if (btn.dataset.ch !== undefined && g.phase === 'question' && !answering) {
     const i = +btn.dataset.ch, ok = F.check(g, i);
+    ok ? SFX.correct() : SFX.wrong();
     answering = true; clearInterval(T.id); T.kind = '';
     markChoices(i, F.question(g).ci);
     setTimeout(() => { answering = false; F.answer(g, ok); afterChange(); }, 700);
   } else if (btn.hasAttribute('data-reveal')) { reveal = true; render(); }
-  else if (btn.dataset.j !== undefined) { F.answer(g, btn.dataset.j === '1'); reveal = false; afterChange(); }
+  else if (btn.dataset.j !== undefined) { const ok = btn.dataset.j === '1'; ok ? SFX.correct() : SFX.wrong(); F.answer(g, ok); reveal = false; afterChange(); }
   else if (btn.hasAttribute('data-next')) { if (F.next(g)) afterChange(); }
   else if (btn.dataset.act === 'nextGame') { F.nextGame(m); setupBoard(); render(); }
   else if (btn.dataset.act === 'toFinal') showFinal();
@@ -343,10 +560,16 @@ function tryPlace(i) {
   const target = r * b.cols + c;
   if (DUEL() && cfg.tap === 2 && ghost !== target) { ghost = target; renderBoard(); return; }   /* 첫 번째 누름: 미리 보기 */
   ghost = -1;
-  if (F.place(g, r, c)) { reveal = false; afterChange(); }
+  placeAt(g, r, c);
+}
+function placeAt(g, r, c) {
+  const mv = F.place(g, r, c);
+  if (!mv) return;
+  g.board.gravity ? SFX.drop() : SFX.stone();
+  reveal = false; afterChange();
 }
 for (const id of ['board', 'dboard']) $(id).addEventListener('click', e => {
-  const el = e.target.closest('.cell'); if (!el || !m || G().phase !== 'place') return;
+  const el = e.target.closest('.cell'); if (!el || !m || G().phase !== 'place' || cpuTurn()) return;
   tryPlace(+el.dataset.i);
 });
 $('board').addEventListener('pointermove', e => {
@@ -357,7 +580,12 @@ $('board').addEventListener('pointermove', e => {
   const placing = G().phase === 'place';
   document.querySelectorAll('#board .cell').forEach(x => x.classList.toggle('col-hi', placing && +x.dataset.i % G().board.cols === c));
 });
-const undo = () => { if (answering) return; reveal = false; ghost = -1; if (F.undo(G())) render(); };
+const undo = () => {
+  if (answering || !m) return; reveal = false; ghost = -1;
+  if (!F.undo(G())) return;
+  if (CPU()) { cpuCancel(); while (cpuTurn() && F.undo(G())); }   // 컴퓨터 차례는 건너뛰고 내 차례까지 되돌림
+  render();
+};
 $('undo').onclick = undo; $('dUndo').onclick = undo;
 $('swap').onclick = () => { if (answering) return; reveal = false; if (F.swapQuestion(G())) render(); };
 $('pass').onclick = () => { if (answering) return; reveal = false; if (F.pass(G())) afterChange(); };
@@ -365,8 +593,12 @@ $('end').onclick = () => { if (answering) return; if (F.endNow(G())) afterChange
 $('threat2').onchange = render;
 $('bigBtn').onclick = () => { cfg.big = !cfg.big; save(); document.body.classList.toggle('big', cfg.big); render(); };
 $('dPause').onclick = togglePause;
-const quit = () => { if (confirmQuit()) { clearInterval(T.id); drawSetup(); show('setup'); } };
+const quit = () => { if (confirmQuit()) { clearInterval(T.id); cpuCancel(); drawSetup(); show('setup'); } };
 $('quit').onclick = quit; $('dQuit').onclick = quit;
+confirmQuit.armedFor = key => {   /* 두 번 누르기 확인 (key별) */
+  if (confirmQuit.k === key) { confirmQuit.k = ''; return true; }
+  confirmQuit.k = key; clearTimeout(confirmQuit.kt); confirmQuit.kt = setTimeout(() => confirmQuit.k = '', 2500); return false;
+};
 function confirmQuit() {   /* 브라우저 confirm 대신 두 번 누르기 */
   if (confirmQuit.armed) { confirmQuit.armed = false; return true; }
   confirmQuit.armed = true; toast('한 번 더 누르면 처음 화면으로 가요'); setTimeout(() => confirmQuit.armed = false, 2500); return false;
@@ -377,6 +609,8 @@ document.addEventListener('fullscreenchange', () => { $('full').textContent = do
 document.addEventListener('keydown', e => {
   if (($('game').hidden && $('duel').hidden) || !m || e.target.closest('select,input')) return;
   const g = G();
+  if (cpuTurn() && !(e.key === 'z' || e.key === 'Z')) return;
+  if (e.key === 'h' || e.key === 'H') { if (cfg.hint) useHint(g); return; }
   if (/^[1-4]$/.test(e.key) && g.phase === 'question') document.querySelector(`[data-ch="${+e.key - 1}"]`)?.click();
   else if ((e.key === 'Enter' || e.key === ' ') && g.phase === 'wrong') { e.preventDefault(); if (F.next(g)) afterChange(); }
   else if ((e.key === 'Enter' || e.key === ' ') && g.phase === 'question' && !F.isChoice(F.question(g)) && !reveal) { e.preventDefault(); reveal = true; render(); }
@@ -387,7 +621,7 @@ document.addEventListener('keydown', e => {
 
 /* ---------- 최종 결과 ---------- */
 function showFinal() {
-  clearInterval(T.id);
+  clearInterval(T.id); cpuCancel();
   const c = m.champion, last = G();
   const why = { wins: m.bestOf > 1 ? `${DUEL() ? gname(1) : '흑'} ${m.wins[1]}승 · ${DUEL() ? gname(2) : '백'} ${m.wins[2]}승` : '', correct: `판 승수가 같아 맞힌 문제 수로 결정 (흑 ${m.correct[1]} · 백 ${m.correct[2]})`, draw: '판 승수도, 맞힌 문제 수도 같아요' }[m.decidedBy];
   const a = F.matchAwards(m), mk = (label, list) => list.length ? `<span class="badge">${label} ${esc(gnames(list))}</span>` : '';
@@ -403,11 +637,20 @@ function showFinal() {
     <div class="row" style="justify-content:center"><button class="main" id="againSame">${DUEL() ? '한 번 더 대결' : '같은 편성으로 다시'}</button>${DUEL() ? '' : '<button id="againNew">모둠 다시 편성</button>'}<button id="toSetup">설정으로</button></div>`;
   show('final');
   document.body.dataset.turn = c === E.BLACK ? 'b' : 'w';
-  if (c) confetti();
+  if (c) { confetti(); SFX.win(); }
   $('againSame').onclick = () => startMatch(last.lineup, E.other(last.first));
   if ($('againNew')) $('againNew').onclick = () => { show('lineup'); shuffleLineup(); };
   $('toSetup').onclick = () => { drawSetup(); show('setup'); };
 }
+/* ⭐ 결정적 한 수 컷인: 줄을 완성한 모둠(학생)·사람을 크게 */
+function cutin(g) {
+  const last = E.lastMove(g.board), el = $('cutin'); if (!last) return;
+  const who = DUEL() ? gname(last.color === E.BLACK ? 1 : 2) : `${last.group}모둠${last.student ? ` · ${last.student}번 학생` : ''}`;
+  el.innerHTML = `<div><span class="stone ${cls(last.color)}"></span><b>⭐ 결정적 한 수!</b><small>${esc(who)}</small></div>`;
+  el.hidden = false; setTimeout(() => SFX.swoosh(), 60);
+  clearTimeout(cutin.t); cutin.t = setTimeout(() => el.hidden = true, 1900);
+}
+$('cutin').onclick = () => $('cutin').hidden = true;
 function confetti() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const box = $('confetti'), colors = ['#F2B33D', '#E2483D', '#2F8A4F', '#2f7fd1', '#fff', '#1d1a18'];
@@ -415,6 +658,8 @@ function confetti() {
   setTimeout(() => box.innerHTML = '', 4800);
 }
 
+applyTheme(); soundIcons();
 drawSetup();
 show('setup');
+checkHash();
 }
