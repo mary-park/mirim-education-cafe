@@ -24,8 +24,8 @@
   <header class="hero">
     <div class="mini" aria-hidden="true"><i class="b"></i><i></i><i class="w"></i><i class="w"></i><i class="b"></i><i></i><i></i><i class="w"></i><i class="b"></i></div>
     <div>
-      <h1>퀴즈 오목</h1>
-      <p>문제를 맞히면 돌 1개! 먼저 한 줄을 완성하는 쪽이 이겨요.</p>
+      <h1 id="heroTitle">퀴즈 오목</h1>
+      <p id="heroSub">문제를 맞히면 돌 1개! 먼저 한 줄을 완성하는 쪽이 이겨요.</p>
     </div>
   </header>
   <div class="sgrid">
@@ -39,6 +39,8 @@
       <div class="modes" id="modeOpts"></div>
       <div class="field" id="sizeField"><span>오목 판 크기</span><div class="opts" id="sizeOpts"></div></div>
       <div class="field"><span>판 수</span><div class="opts" id="bestOpts"></div></div>
+      <div class="field quiz-only" id="orderField"><span>진행 방식</span><div class="opts" id="orderOpts"></div></div>
+      <p class="note quiz-only" id="orderNote"></p>
     </div>
     <div class="card">
       <div id="classOpts">
@@ -55,13 +57,14 @@
         <div class="field"><span id="nameBLabel">● 흑 (아래쪽)</span><input class="name" id="nameB" maxlength="8" placeholder="흑돌" autocomplete="off"></div>
         <div class="field" id="nameWField"><span>○ 백 (위쪽)</span><input class="name" id="nameW" maxlength="8" placeholder="백돌" autocomplete="off"></div>
         <p class="note" id="duelNote">이름은 저장하지 않아요. 태블릿을 책상에 눕혀 두고 마주 앉아요. 세로로 두면 판이 더 커요.</p>
-        <label class="check" style="margin-top:8px"><input type="checkbox" id="choiceOnly"> 객관식 문제만 내기 (자동 채점)</label>
+        <label class="check quiz-only" style="margin-top:8px"><input type="checkbox" id="choiceOnly"> 객관식 문제만 내기 (자동 채점)</label>
         <div class="field"><span>돌 놓기</span><div class="opts" id="tapOpts"></div></div>
       </div>
       <h2 style="margin-top:16px">4. 시간</h2>
-      <div class="field"><span>문제 제한 시간</span><div class="opts" id="qtOpts"></div></div>
+      <div class="field quiz-only"><span>문제 제한 시간</span><div class="opts" id="qtOpts"></div></div>
       <div class="field"><span>돌 놓기 상의</span><div class="opts" id="ptOpts"></div></div>
-      <p class="note">시간이 끝나면 객관식은 오답, 주관식은 정답이 공개돼요. 돌 놓기 시간은 끝나도 강제로 넘기지 않고 빨갛게만 알려 줘요.</p>
+      <p class="note quiz-only">시간이 끝나면 객관식은 오답, 주관식은 정답이 공개돼요. 돌 놓기 시간은 끝나도 강제로 넘기지 않고 빨갛게만 알려 줘요.</p>
+      <div class="quiz-only">
       <h2 style="margin-top:16px">5. 문제 세트</h2>
       <select id="setSel" style="width:100%"></select>
       <p class="note" id="setInfo"></p>
@@ -74,15 +77,16 @@
       </div>
       <input type="file" id="xlsFile" accept=".xlsx,.xls,.csv,.tsv,.txt" hidden>
       <p class="note">새로 만든 세트는 <b>이 브라우저</b>의 '내 세트'에 저장돼 골든벨·낚시 등 다른 게임에서도 고를 수 있어요. 다른 기기에서 쓰려면 공유 링크를 보내요.</p>
+      </div>
       <label class="check" style="margin-top:12px"><input type="checkbox" id="threat"> 위험 알림 (다음 한 수로 완성되는 칸 깜빡이기)</label>
-      <h2 style="margin-top:16px">6. 힌트 · 돌 · 소리</h2>
-      <div class="field"><span>💡 힌트</span><div class="opts" id="hintOpts"></div></div>
+      <h2 style="margin-top:16px" id="h6">6. 힌트 · 돌 · 소리</h2>
+      <div class="field quiz-only"><span>💡 힌트</span><div class="opts" id="hintOpts"></div></div>
       <div class="field"><span>돌 테마</span><div class="opts themes" id="themeOpts"></div></div>
       <div class="field"><span>소리</span><div class="opts" id="soundOpts"></div><input type="range" id="vol" min="0" max="100" step="10" aria-label="음량"><span class="note" id="volTxt"></span></div>
-      <p class="note">힌트는 세트에 적힌 힌트를 보여 주고, 힌트가 없으면 객관식은 틀린 보기 하나를 지우고 주관식은 정답의 첫 소리(초성)를 알려 줘요.</p>
+      <p class="note quiz-only">힌트는 세트에 적힌 힌트를 보여 주고, 힌트가 없으면 객관식은 틀린 보기 하나를 지우고 주관식은 정답의 첫 소리(초성)를 알려 줘요.</p>
     </div>
   </div>
-  <div class="go"><button class="main" id="toLineup">모둠 편성하기 ▶</button></div>
+  <div class="go"><button id="qrOpen">📱 태블릿용 링크·QR</button><button class="main" id="toLineup">모둠 편성하기 ▶</button></div>
 </section>
 
 <!-- 2. 모둠 편성 -->
@@ -109,7 +113,7 @@
       <div class="card" id="panel"></div>
       <div class="tools">
         <button id="undo" title="Z">↶ 되돌리기</button>
-        <button id="swap">다른 문제</button>
+        <button id="swap" class="quiz-only">다른 문제</button>
         <button id="pass">차례 넘기기</button>
         <button id="end">판 끝내기</button>
         <label><input type="checkbox" id="threat2"> 위험 알림</label>
@@ -154,6 +158,16 @@
     <div class="row" style="justify-content:flex-end"><button id="pasteCancel">닫기</button><button class="main" id="pasteSave">내 세트로 저장 ▶</button></div>
   </div>
 </div>
+<div class="modal" id="qrModal" hidden>
+  <div class="mbox card qrbox" role="dialog" aria-modal="true" aria-labelledby="qrH">
+    <h2 id="qrH">태블릿용 링크 · QR</h2>
+    <p class="note" id="qrWhat"></p>
+    <div class="field"><span>상대</span><div class="opts" id="qrFoe"></div></div>
+    <div class="qrwrap"><div id="qrImg"></div><div class="qrside"><p id="qrMsg"></p><p class="note qrurl" id="qrUrl"></p>
+      <div class="row"><button class="main" id="qrBig">⛶ QR 크게 띄우기</button><button id="qrCopy">🔗 링크 복사</button><button id="qrClose">닫기</button></div></div></div>
+  </div>
+</div>
+<div id="qrFull" hidden><div id="qrFullImg"></div><p id="qrFullTxt"></p><button id="qrFullClose">✕ 닫기</button></div>
 <div id="cutin" hidden></div>
 
 <div id="toast" hidden></div>
@@ -161,6 +175,7 @@
 <script src="../goldenbell/samples.js"></script>
 <script src="js/samples.js"></script>
 <script src="../../shared/qset/qset.js"></script>
+<script src="vendor/qrcode.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/flow.js"></script>
 <script src="js/ai.js"></script>

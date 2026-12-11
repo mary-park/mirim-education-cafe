@@ -6,7 +6,12 @@ const E = window.OmokEngine, F = window.OmokFlow, AI = window.OmokAI, SFX = wind
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nm = c => (c === E.BLACK ? '흑' : '백'), cls = c => (c === E.BLACK ? 'b' : 'w');
-const CFG_KEY = 'eduCafe.omok.cfg.v1', SETS_KEY = 'eduCafe.goldenbell.sets.v1';
+/* 쉬는 시간 놀이 버전(games/omok/?play): 문제 없이 바로 돌 놓기. 설정은 퀴즈 버전과 따로 저장 */
+const PLAY = new URLSearchParams(location.search).has('play');
+const CFG_KEY = PLAY ? 'eduCafe.omokPlay.cfg.v1' : 'eduCafe.omok.cfg.v1', SETS_KEY = 'eduCafe.goldenbell.sets.v1';
+/* 학생 태블릿용 링크·QR 주소: 실제 사이트(또는 지금 주소가 사이트·내 컴퓨터일 때는 지금 주소) */
+const SITE = 'https://mary-park.github.io/mirim-education-cafe/games/omok/';
+const baseUrl = () => (/^https?:$/.test(location.protocol) && /github\.io$|^localhost$|^127\./.test(location.hostname) ? location.origin + location.pathname : SITE) + (PLAY ? '?play' : '');
 
 /* ---------- 설정 ---------- */
 const MODE_INFO = {
@@ -17,7 +22,7 @@ const MODE_INFO = {
 };
 const DEF = { way: 'class', mode: 'sam', size: 9, bestOf: 3, groups: 4, members: 4, reshuffle: false, qTime: 30, pTime: 15,
   set: 'o:omok-low-mix', threat: true, big: false, choiceOnly: true, tap: 2,
-  hint: 3, theme: 'go', sound: true, vol: 70, foe: 'friend', level: 'easy' };
+  hint: 3, theme: 'go', sound: true, vol: 70, foe: 'friend', level: 'easy', order: 'q' };
 let cfg = { ...DEF };
 try { Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch (e) {}
 if (!MODE_INFO[cfg.mode]) cfg.mode = 'sam';
@@ -25,6 +30,13 @@ if (cfg.way !== 'duel') cfg.way = 'class';
 if (!['go', 'cookie', 'paw'].includes(cfg.theme)) cfg.theme = 'go';
 if (!AI.LEVELS[cfg.level]) cfg.level = 'easy';
 if (cfg.foe !== 'cpu') cfg.foe = 'friend';
+if (cfg.order !== 'cell') cfg.order = 'q';
+const CELLFIRST = () => !PLAY && cfg.mode === 'sam' && cfg.order === 'cell';   // 삼목 '칸 먼저 고르기'
+if (PLAY) {
+  document.body.classList.add('playmode'); document.title = '오목 놀이 · 에듀케이션 카페';
+  $('heroTitle').textContent = '오목 놀이'; $('heroSub').textContent = '문제 없이 바로! 번갈아 돌을 놓아 먼저 한 줄을 만드는 쉬는 시간 놀이예요.';
+  $('h6').textContent = '5. 돌 · 소리';
+}
 SFX.set({ on: cfg.sound, vol: cfg.vol });
 const save = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {} };
 const names = { 1: '', 2: '' };          // 1대1 이름 (저장하지 않음)
@@ -79,6 +91,9 @@ function drawSetup() {
   $('sizeField').hidden = cfg.mode !== 'omok';
   opts($('sizeOpts'), [[9, '9×9'], [11, '11×11'], [13, '13×13']], cfg.size, v => cfg.size = +v);
   opts($('bestOpts'), [[1, '1판'], [3, '3판 2승'], [5, '5판 3승']], cfg.bestOf, v => cfg.bestOf = +v);
+  $('orderField').hidden = $('orderNote').hidden = cfg.mode !== 'sam';
+  opts($('orderOpts'), [['q', '문제 먼저'], ['cell', '칸 먼저 고르기']], cfg.order, v => cfg.order = v);
+  $('orderNote').textContent = cfg.order === 'cell' ? '놓을 칸을 먼저 찜하고 문제를 풀어요. 맞히면 그 칸에 돌이 놓이고, 틀리면 빈칸으로 돌아가요.' : '문제를 맞힌 다음에 놓을 칸을 골라요.';
   opts($('qtOpts'), [[0, '끄기'], [20, '20초'], [30, '30초'], [60, '60초']], cfg.qTime, v => cfg.qTime = +v);
   opts($('ptOpts'), [[0, '끄기'], [15, '15초'], [30, '30초']], cfg.pTime, v => cfg.pTime = +v);
   opts($('tapOpts'), [[2, '두 번 눌러 놓기'], [1, '한 번에 놓기']], cfg.tap, v => cfg.tap = +v);
@@ -227,18 +242,76 @@ $('copyLink').onclick = async () => {
   await copyText(url); toast(`링크를 복사했어요 (${url.length.toLocaleString()}자). 링크 안에 정답도 들어 있어요`);
 };
 let shared = null;
+/* 링크 뒤 설정값(#…&way=duel&mode=sam&size=9&best=3&foe=cpu&lv=easy&order=cell) → 설정에 반영 */
+function applyLinkOpts(h) {
+  const get = k => (h.match(new RegExp('[#&]' + k + '=(\\w+)')) || [])[1];
+  const way = get('way'), mode = get('mode'), size = +get('size'), best = +get('best'), foe = get('foe'), lv = get('lv'), order = get('order');
+  let any = false;
+  if (way === 'duel' || way === 'class') { cfg.way = way; any = true; }
+  if (mode && MODE_INFO[mode]) { cfg.mode = mode; cfg.bestOf = MODE_INFO[mode].best; cfg.threat = mode !== 'omok'; any = true; }
+  if ([9, 11, 13].includes(size)) cfg.size = size;
+  if ([1, 3, 5].includes(best)) cfg.bestOf = best;
+  if (foe === 'cpu' || foe === 'friend') cfg.foe = foe;
+  if (lv && AI.LEVELS[lv]) cfg.level = lv;
+  if (order === 'cell' || order === 'q') cfg.order = order;
+  return any;
+}
 async function checkHash() {
-  const h = location.hash, mm = h.match(/[#&]s=([zu][A-Za-z0-9_-]+)/); if (!mm) return;
+  const h = location.hash; if (!h) return;
+  const fromLink = applyLinkOpts(h);
+  const mm = h.match(/[#&]s=([zu][A-Za-z0-9_-]+)/);
+  if (!mm) {
+    if (fromLink) { save(); drawSetup(); history.replaceState(null, '', location.pathname + location.search); toast('선생님이 보낸 설정으로 맞췄어요. 시작을 눌러요!'); }
+    return;
+  }
   try {
     shared = await decodeSet(mm[1]);
     if (!shared.items.length) throw new Error('empty');
-    /* 같은 주소에 &way=duel · &mode=sam 이 있으면 방식·판도 미리 고름 (태블릿용 링크) */
-    const way = (h.match(/[#&]way=(\w+)/) || [])[1], mode = (h.match(/[#&]mode=(\w+)/) || [])[1];
-    if (way === 'duel' || way === 'class') cfg.way = way;
-    if (mode && MODE_INFO[mode]) { cfg.mode = mode; cfg.bestOf = MODE_INFO[mode].best; }
     $('sharedTitle').textContent = `${shared.title} (${shared.items.length}문제)`; $('sharedBanner').hidden = false; drawSetup();
   } catch (e) { toast('공유 링크를 읽지 못했어요. 링크가 잘렸는지 확인해 주세요'); }
 }
+
+/* ---------- 7단계: 태블릿용 링크 · QR (지금 고른 판·세트로 1대1이 미리 골라진 주소) ---------- */
+let qrFoe = 'friend', qrUrl = '';
+function linkOpts(foe) {
+  const o = { way: 'duel', mode: cfg.mode, best: cfg.bestOf };
+  if (cfg.mode === 'omok') o.size = cfg.size;
+  if (CELLFIRST()) o.order = 'cell';
+  if (foe === 'friend') o.foe = 'friend'; else { o.foe = 'cpu'; o.lv = foe; }
+  return Object.entries(o).map(([k, v]) => `${k}=${v}`).join('&');
+}
+async function drawQr() {
+  const set = allSets().find(s => s.key === cfg.set);
+  if (!PLAY && (!set || !set.items.length)) { toast('문제 세트를 골라 주세요'); return false; }
+  opts($('qrFoe'), [['friend', '👫 친구와'], ['easy', '🤖 쉬움'], ['normal', '🤖 보통'], ['hard', '🤖 어려움']], qrFoe, v => { qrFoe = v; drawQr(); });
+  const m0 = MODE_INFO[cfg.mode];
+  $('qrWhat').textContent = `학생 태블릿에서 이 QR을 찍으면 '태블릿 1대1'로 ${m0.label}${cfg.mode === 'omok' ? ` ${cfg.size}×${cfg.size}` : ''} · ${cfg.bestOf > 1 ? `${cfg.bestOf}판 ${Math.ceil(cfg.bestOf / 2)}승` : '1판'}${CELLFIRST() ? ' · 칸 먼저 고르기' : ''}${PLAY ? '' : ` · '${set.title}' 세트`}가 골라진 채로 열려요.`;
+  qrUrl = baseUrl() + '#' + linkOpts(qrFoe) + (PLAY ? '' : '&s=' + await encodeSet(set.title, set.items));
+  $('qrUrl').textContent = qrUrl;
+  try {
+    const q = qrcode(0, 'L'); q.addData(qrUrl); q.make();
+    const n = q.getModuleCount();
+    $('qrImg').innerHTML = q.createSvgTag({ cellSize: 4, margin: 8, scalable: true, alt: '태블릿용 링크 QR 코드' });
+    $('qrFullImg').innerHTML = $('qrImg').innerHTML;
+    $('qrMsg').textContent = n > 97 ? '문항이 많아 QR이 촘촘해요. 크게 띄워서 찍어 주세요' : '태블릿 카메라로 찍어요';
+    $('qrBig').disabled = false;
+  } catch (e) {
+    $('qrImg').innerHTML = '<p class="note" style="padding:20px">QR에 담기에는 링크가 너무 길어요.</p>';
+    $('qrMsg').textContent = `문항이 많아 QR을 만들 수 없어요 (${qrUrl.length.toLocaleString()}자). 링크를 복사해 보내거나, 문항을 60개쯤으로 줄인 세트를 써 주세요.`;
+    $('qrBig').disabled = true;
+  }
+  $('qrFullTxt').textContent = `📱 카메라로 찍어요 · ${m0.label} 1대1${qrFoe === 'friend' ? '' : ` · 🤖 ${AI.LEVELS[qrFoe].label}`}`;
+  return true;
+}
+$('qrOpen').onclick = async () => { if (await drawQr()) $('qrModal').hidden = false; };
+$('qrClose').onclick = () => $('qrModal').hidden = true;
+$('qrModal').addEventListener('click', e => { if (e.target === $('qrModal')) $('qrModal').hidden = true; });
+$('qrCopy').onclick = async () => { await copyText(qrUrl); toast(PLAY ? '링크를 복사했어요' : '링크를 복사했어요. 링크 안에 정답도 들어 있어요'); };
+$('qrBig').onclick = () => { $('qrFull').hidden = false; try { $('qrFull').requestFullscreen?.().catch(() => {}); } catch (e) {} };
+const closeQrFull = () => { $('qrFull').hidden = true; try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} };
+$('qrFullClose').onclick = closeQrFull;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('qrFull').hidden) closeQrFull(); else $('qrModal').hidden = true; } });
+
 function adoptShared() {
   if (!shared) return; const set = addMine(shared.title, shared.items);
   $('sharedBanner').hidden = true; history.replaceState(null, '', location.pathname + location.search);
@@ -281,7 +354,7 @@ function shuffleLineup() {
 }
 $('toLineup').onclick = () => {
   const set = allSets().find(s => s.key === cfg.set);
-  if (!set || !set.items.length) { toast('문제 세트를 골라 주세요'); return; }
+  if (!PLAY && (!set || !set.items.length)) { toast('문제 세트를 골라 주세요'); return; }
   if (DUEL()) { const f = Math.random() < 0.5 ? E.BLACK : E.WHITE; startMatch({ order: [1, 2], black: [1], white: [2] }, f); toast(CPU() && f === E.WHITE ? '컴퓨터가 먼저 시작해요!' : `${gname(f === E.BLACK ? 1 : 2)} 먼저 시작해요!`); return; }
   show('lineup'); shuffleLineup();
 };
@@ -299,9 +372,9 @@ const qKey = g => [m.games.length, g.turns.count, g.q, g.history.length].join('|
 const G = () => m.current;
 const bEl = () => $(DUEL() ? 'dboard' : 'board');
 function startMatch(lu, firstColor) {
-  const set = allSets().find(s => s.key === cfg.set);
-  m = F.createMatch({ mode: cfg.mode, size: cfg.mode === 'omok' ? cfg.size : undefined, bestOf: cfg.bestOf, lineup: lu, first: firstColor,
-    members: DUEL() ? 0 : cfg.members, reshuffle: !DUEL() && cfg.reshuffle, questions: playItems(set) });
+  const set = allSets().find(s => s.key === cfg.set) || { items: [] };
+  m = F.createMatch({ noQuiz: PLAY, cellFirst: CELLFIRST(), mode: cfg.mode, size: cfg.mode === 'omok' ? cfg.size : undefined, bestOf: cfg.bestOf, lineup: lu, first: firstColor,
+    members: DUEL() ? 0 : cfg.members, reshuffle: !DUEL() && cfg.reshuffle, questions: PLAY ? [] : playItems(set) });
   $('threat2').checked = cfg.threat;
   $('duel').classList.toggle('cpu', CPU());
   cpuCancel(); soundIcons();
@@ -318,7 +391,7 @@ function setupBoard() {
 function render() {
   const g = G(), over = g.phase === 'over', t = F.turn(g);
   document.body.dataset.turn = over ? (g.winner === E.WHITE ? 'w' : g.winner === E.BLACK ? 'b' : 'w') : cls(t.color);
-  if (g.phase !== 'place') ghost = -1;
+  if (g.phase !== 'place' && g.phase !== 'pick') ghost = -1;
   if (g.phase !== 'question' || hint.key !== qKey(g)) hint = { key: '', text: '', drop: -1 };
   renderBoard();
   DUEL() ? renderDuel() : renderClass();
@@ -331,8 +404,9 @@ function renderBoard() {
   const thr = (DUEL() ? cfg.threat : $('threat2').checked) && !over ? E.threats(b) : [];
   if (thr.length > lastThreats) SFX.threat();
   lastThreats = thr.length;
-  const placing = g.phase === 'place';
+  const placing = g.phase === 'place' || g.phase === 'pick';
   el.classList.toggle('placing', placing);
+  const pend = g.pending ? g.pending.r * b.cols + g.pending.c : -1;
   el.style.setProperty('--hov', t.color === E.BLACK ? '#1d1a18' : '#fff');
   if (!DUEL()) $('lock').hidden = placing || over;
   el.querySelectorAll('.cell').forEach(c => {
@@ -344,6 +418,7 @@ function renderBoard() {
     c.classList.toggle('threat', th.length > 0); c.classList.toggle('tw', th.length > 0 && th.every(p => p.color === E.WHITE));
     c.classList.toggle('col-hi', placing && b.gravity && !DUEL() && col === hoverCol);
     c.classList.toggle('ghost', placing && i === ghost);
+    c.classList.toggle('pend', i === pend && !v);
     if (v && !c.firstChild) c.innerHTML = `<span class="stone ${cls(v)}"></span>`;
     if (!v && c.firstChild) c.innerHTML = '';
   });
@@ -373,7 +448,9 @@ function useHint(g) {
   else hint.text = `첫 소리: ${chosung(item.a)} (${[...String(item.a).replace(/\s/g, '')].length}글자)`;
   SFX.hint(); render();
 }
-const whyText = g => ({ line: `${g.board.n}목 완성!`, full: '판이 가득 찼어요 — 맞힌 문제 수로 승부', ended: '판을 끝냈어요 — 맞힌 문제 수로 승부' }[g.outcome]);
+const whyText = g => PLAY ? ({ line: `${g.board.n}목 완성!`, full: '판이 가득 찼어요 — 비겼어요', ended: '판을 끝냈어요 — 비겼어요' }[g.outcome])
+  : ({ line: `${g.board.n}목 완성!`, full: '판이 가득 찼어요 — 맞힌 문제 수로 승부', ended: '판을 끝냈어요 — 맞힌 문제 수로 승부' }[g.outcome]);
+const pendNote = g => g.pending ? `<p class="pendnote">📍 찜한 칸: ${g.board.gravity ? `${g.pending.c + 1}열` : `${g.pending.r + 1}행 ${g.pending.c + 1}열`} — 맞히면 여기에 놓여요</p>` : '';
 const roundBtn = () => m.done ? `<button class="main" data-act="toFinal">${m.bestOf > 1 ? '최종 결과 보기 ▶' : '결과 화면 ▶'}</button>`
   : `<button class="main" data-act="nextGame">다음 판 ▶</button>`;
 
@@ -381,30 +458,32 @@ const roundBtn = () => m.done ? `<button class="main" data-act="toFinal">${m.bes
 function renderClass() {
   const g = G(), b = g.board, t = F.turn(g), over = g.phase === 'over', need = F.winsNeeded(m);
   const side = c => { const list = c === E.BLACK ? g.lineup.black : g.lineup.white;
-    return `<div class="side ${cls(c)} ${!over && t.color === c ? 'on' : ''}"><span class="dot ${cls(c)}"></span><b>${nm(c)}</b>${winsDots(c)}<span class="gs">${gnames(list)}</span><span class="n">정답 ${g.colorCorrect[c]}</span></div>`; };
+    return `<div class="side ${cls(c)} ${!over && t.color === c ? 'on' : ''}"><span class="dot ${cls(c)}"></span><b>${nm(c)}</b>${winsDots(c)}<span class="gs">${gnames(list)}</span><span class="n qcol">정답 ${g.colorCorrect[c]}</span></div>`; };
   const roundTxt = m.bestOf > 1 ? `${m.games.length + (g.recorded ? 0 : 1)}판째<br>${m.bestOf}판 ${need}승` : `${E.MODES[b.mode].name}<br>${b.cols}×${b.rows}`;
   $('score').innerHTML = side(E.BLACK) + `<div class="round">${roundTxt}</div>` + side(E.WHITE);
   $('undo').disabled = !g.history.length || g.recorded;
   $('swap').disabled = g.phase !== 'question'; $('pass').disabled = over; $('end').disabled = over;
   $('bigBtn').setAttribute('aria-pressed', cfg.big);
   const p = $('panel'), item = F.question(g);
-  const head = `<div class="turn"><span class="dot ${cls(t.color)}"></span><div>${nm(t.color)} · ${t.group}모둠 차례<small>${t.student ? t.student + '번 학생이 풀고 놓아요' : '모둠이 함께 풀어요'}</small></div></div>`;
-  if (g.phase === 'question') {
-    p.innerHTML = head + timerHtml() + (item.img ? `<img class="qimg" src="${esc(item.img)}" alt="">` : '') + `<p class="qtext">${esc(item.q)}</p>` + hintHtml(g, t.color) + (F.isChoice(item) ? choicesHtml(item)
+  const head = `<div class="turn"><span class="dot ${cls(t.color)}"></span><div>${nm(t.color)} · ${t.group}모둠 차례<small>${t.student ? t.student + (PLAY ? '번 학생이 놓아요' : '번 학생이 풀고 놓아요') : PLAY ? '모둠이 상의해서 놓아요' : '모둠이 함께 풀어요'}</small></div></div>`;
+  if (g.phase === 'pick') {
+    p.innerHTML = head + timerHtml() + `<p class="qtext" style="font-size:22px">먼저 ${nm(t.color)}돌을 놓을 칸을 찜해요.</p><p class="note">칸을 고르면 문제가 나와요. 맞히면 그 칸에 돌이 놓여요.</p>`;
+  } else if (g.phase === 'question') {
+    p.innerHTML = head + pendNote(g) + timerHtml() + (item.img ? `<img class="qimg" src="${esc(item.img)}" alt="">` : '') + `<p class="qtext">${esc(item.q)}</p>` + hintHtml(g, t.color) + (F.isChoice(item) ? choicesHtml(item)
       : reveal ? `<p class="ans">정답: <b>${esc(item.a)}</b></p><div class="row"><button class="main" data-j="1">⭕ 맞혔어요</button><button data-j="0">❌ 틀렸어요</button></div>`
                : `<div class="row"><button class="main" data-reveal>정답 보기</button></div>`);
   } else if (g.phase === 'place') {
-    p.innerHTML = head + `<p class="msg ok">정답! 🎉</p>` + timerHtml() + `<p class="qtext" style="font-size:22px">판에서 ${nm(t.color)}돌을 놓을 ${b.gravity ? '열' : '칸'}을 고르세요.</p>`;
+    p.innerHTML = head + (PLAY ? '' : `<p class="msg ok">정답! 🎉</p>`) + timerHtml() + `<p class="qtext" style="font-size:22px">판에서 ${nm(t.color)}돌을 놓을 ${b.gravity ? '열' : '칸'}을 고르세요.</p>`;
   } else if (g.phase === 'wrong') {
     p.innerHTML = head + `<p class="msg no">아쉬워요!</p><p class="ans">정답: <b>${esc(item.a)}</b></p><p class="note">이번 차례는 돌을 놓지 못해요.</p><div class="row"><button class="main" data-next>다음 차례 ▶</button></div>`;
   } else {
     const r = g.winner ? `<div class="turn"><span class="dot ${cls(g.winner)}"></span><div>${nm(g.winner)} 승리!<small>${whyText(g)}</small></div></div>` : `<div class="turn"><div>무승부<small>${whyText(g)}</small></div></div>`;
     const a = F.awards(g), mk = (label, list) => list.length ? `<span class="badge">${label} ${esc(gnames(list))}</span>` : '';
-    const rows = g.lineup.order.map(x => { const s = g.stats[x]; return `<tr><td>${F.colorOfGroup(g, x) === E.BLACK ? '●' : '○'} ${gname(x)}</td><td>${s.correct}/${s.asked}</td><td>${s.stones}</td><td>${s.blocks}</td></tr>`; }).join('');
+    const rows = g.lineup.order.map(x => { const s = g.stats[x]; return `<tr><td>${F.colorOfGroup(g, x) === E.BLACK ? '●' : '○'} ${gname(x)}</td><td class="qcol">${s.correct}/${s.asked}</td><td>${s.stones}</td><td>${s.blocks}</td></tr>`; }).join('');
     const series = m.bestOf > 1 ? `<p class="note">지금까지 흑 ${m.wins[1]}승 · 백 ${m.wins[2]}승 (${need}승 먼저 하면 우승)</p>` : '';
     const nextInfo = m.done ? '' : `<span class="note">다음 판 먼저: ${nm(E.other(g.first))}${m.opts.reshuffle ? ' · 모둠 다시 섞음' : ''}</span>`;
-    p.innerHTML = r + series + `<div class="badges">${mk('🏆 정답왕', a.quizKing)}${mk('⭐ 결정적 한 수', a.decisive)}${mk('🛡 철벽 수비', a.wall)}</div>
-      <table><thead><tr><th>모둠</th><th>정답/문제</th><th>놓은 돌</th><th>막아냄</th></tr></thead><tbody>${rows}</tbody></table><div class="row">${roundBtn()}${nextInfo}</div>`;
+    p.innerHTML = r + series + `<div class="badges">${PLAY ? '' : mk('🏆 정답왕', a.quizKing)}${mk('⭐ 결정적 한 수', a.decisive)}${mk('🛡 철벽 수비', a.wall)}</div>
+      <table><thead><tr><th>모둠</th><th class="qcol">정답/문제</th><th>놓은 돌</th><th>막아냄</th></tr></thead><tbody>${rows}</tbody></table><div class="row">${roundBtn()}${nextInfo}</div>`;
   }
 }
 
@@ -420,32 +499,34 @@ function renderDuel() {
 }
 function zoneHtml(g, c, mine) {
   const item = F.question(g), choice = F.isChoice(item), other = gname(E.other(c) === E.BLACK ? 1 : 2);
-  let html = `<div class="who"><span class="dot ${cls(c)}"></span>${esc(gname(c === E.BLACK ? 1 : 2))}${winsDots(c)}<span class="n">정답 ${g.colorCorrect[c]}</span></div>`;
+  let html = `<div class="who"><span class="dot ${cls(c)}"></span>${esc(gname(c === E.BLACK ? 1 : 2))}${winsDots(c)}<span class="n qcol">정답 ${g.colorCorrect[c]}</span></div>`;
   if (g.phase === 'over') {
     html += g.winner === c ? `<p class="msg ok">이겼어요! 🎉</p>` : g.winner ? `<p class="msg no">아쉽게 졌어요</p>` : `<p class="msg">비겼어요</p>`;
     html += `<p class="waiting">${whyText(g)}${m.bestOf > 1 ? ` · ${m.wins[c]}승 ${m.wins[E.other(c)]}패` : ''}</p><div class="row">${roundBtn()}</div>`;
   } else if (CPU() && c === E.WHITE) {
     html += cpuZoneHtml(g, item);
   } else if (mine) {
-    if (g.phase === 'question') {
-      html += timerHtml() + (item.img ? `<img class="qimg" src="${esc(item.img)}" alt="">` : '') + `<p class="qtext">${esc(item.q)}</p>` + hintHtml(g, c) + (choice ? choicesHtml(item)
+    if (g.phase === 'pick') {
+      html += timerHtml() + `<p class="waiting">먼저 돌을 놓을 ${g.board.gravity ? '열' : '칸'}을 ${cfg.tap === 2 ? '<b>두 번</b> 눌러' : '눌러'} 찜해요. 그다음 문제가 나와요</p>`;
+    } else if (g.phase === 'question') {
+      html += pendNote(g) + timerHtml() + (item.img ? `<img class="qimg" src="${esc(item.img)}" alt="">` : '') + `<p class="qtext">${esc(item.q)}</p>` + hintHtml(g, c) + (choice ? choicesHtml(item)
         : reveal && CPU() ? `<p class="ans">정답: <b>${esc(item.a)}</b></p><p class="waiting">내 답이 맞았나요? 스스로 판정해요</p><div class="row"><button class="main" data-j="1">⭕ 맞았어요</button><button data-j="0">❌ 틀렸어요</button></div>`
         : reveal ? `<p class="ans">정답: <b>${esc(item.a)}</b></p><p class="waiting">${esc(other)}이(가) 맞았는지 판정해요</p>`
                  : `<p class="waiting">답을 말한 뒤 눌러요</p><div class="row"><button class="main" data-reveal>정답 보기</button></div>`);
     } else if (g.phase === 'place') {
-      html += `<p class="msg ok">정답! 🎉</p>` + timerHtml() + `<p class="waiting">판에서 ${g.board.gravity ? '열' : '칸'}을 ${cfg.tap === 2 ? '<b>두 번</b> 눌러' : '눌러'} 돌을 놓아요</p>`;
+      html += (PLAY ? '' : `<p class="msg ok">정답! 🎉</p>`) + timerHtml() + `<p class="waiting">판에서 ${g.board.gravity ? '열' : '칸'}을 ${cfg.tap === 2 ? '<b>두 번</b> 눌러' : '눌러'} 돌을 놓아요</p>`;
     } else if (g.phase === 'wrong') {
       html += `<p class="msg no">아쉬워요!</p><p class="ans">정답: <b>${esc(item.a)}</b></p><div class="row"><button class="main" data-next>다음 ▶</button></div>`;
     }
   } else if (CPU()) {
     html += g.phase === 'question' ? `<p class="waiting">🤖 컴퓨터가 문제를 푸는 중… 같이 풀어 봐요!</p>`
-      : g.phase === 'place' ? `<p class="waiting">🤖 컴퓨터가 돌을 놓을 곳을 고르는 중… 어디를 막을지 생각해 봐요</p>`
+      : g.phase === 'place' || g.phase === 'pick' ? `<p class="waiting">🤖 컴퓨터가 돌을 놓을 곳을 고르는 중… 어디를 막을지 생각해 봐요</p>`
       : `<p class="waiting">🤖 컴퓨터가 틀렸어요. 곧 내 차례예요!</p>`;
   } else {
     if (g.phase === 'question' && reveal && !choice) {
       html += `<p class="ans">정답: <b>${esc(item.a)}</b></p><p class="waiting">${esc(other)}의 답이 맞았나요?</p><div class="row"><button class="main" data-j="1">⭕ 맞았어요</button><button data-j="0">❌ 틀렸어요</button></div>`;
     } else if (g.phase === 'question') html += `<p class="waiting">${esc(other)}이(가) 문제를 푸는 중… 답을 말하지 말고 기다려요 🤫</p>`;
-    else if (g.phase === 'place') html += `<p class="waiting">${esc(other)}이(가) 돌을 놓는 중… 어디를 막을지 생각해 봐요</p>`;
+    else if (g.phase === 'place' || g.phase === 'pick') html += `<p class="waiting">${esc(other)}이(가) ${g.phase === 'pick' ? '칸을 찜하는' : '돌을 놓는'} 중… 어디를 막을지 생각해 봐요</p>`;
     else html += `<p class="waiting">${esc(other)}이(가) 틀렸어요. 곧 내 차례예요!</p><div class="row"><button data-next>다음 ▶</button></div>`;
   }
   return html;
@@ -454,10 +535,11 @@ function zoneHtml(g, c, mine) {
 /* 컴퓨터 쪽 영역: 문제와 보기를 그대로 보여 주고, 고른 답을 표시 */
 function cpuZoneHtml(g, item) {
   if (g.phase === 'question') {
-    const body = F.isChoice(item) ? choicesHtml(item, true) : cpu.says ? `<p class="ans">🤖 "${esc(cpu.says)}"</p>` : '';
+    const body = (g.pending ? pendNote(g).replace('맞히면 여기에 놓여요', '컴퓨터가 찜한 칸') : '') + (F.isChoice(item) ? choicesHtml(item, true) : cpu.says ? `<p class="ans">🤖 "${esc(cpu.says)}"</p>` : '');
     return `<p class="qtext">${esc(item.q)}</p>${body}<p class="waiting">${cpu.picked >= 0 || cpu.says ? '' : '🤖 생각하는 중…'}</p>`;
   }
-  if (g.phase === 'place') return `<p class="msg ok">🤖 정답!</p><p class="waiting">돌을 놓을 곳을 고르는 중…</p>`;
+  if (g.phase === 'place') return PLAY ? `<p class="waiting">🤖 돌을 놓을 곳을 고르는 중…</p>` : `<p class="msg ok">🤖 정답!</p><p class="waiting">돌을 놓을 곳을 고르는 중…</p>`;
+  if (g.phase === 'pick') return `<p class="waiting">🤖 찜할 칸을 고르는 중…</p>`;
   return `<p class="msg no">🤖 틀렸어요!</p><p class="ans">정답: <b>${esc(item.a)}</b></p>`;
 }
 /* 컴퓨터 차례 진행: 문제 풀기 → (정답) 돌 놓기 / (오답) 정답 공개 뒤 넘기기. 한 번에 하나씩 예약 */
@@ -472,13 +554,22 @@ function cpuDrive() {
       if (F.isChoice(item)) { const wrong = item.ch.map((_, i) => i).filter(i => i !== item.ci); cpu.picked = ok ? item.ci : wrong[Math.floor(Math.random() * wrong.length)]; }
       else cpu.says = ok ? item.a : '음… 모르겠어요';
       renderDuel();
-      later(900, () => { cpu.says = ''; cpu.picked = -1; F.answer(g, ok); ok ? SFX.correct() : SFX.wrong(); afterChange(); });
+      later(900, () => { cpu.says = ''; cpu.picked = -1; answerNow(g, ok); afterChange(); });
     });
   } else if (g.phase === 'place') {
     later(700 + Math.random() * 500, () => { const p = AI.chooseMove(g.board, E.WHITE, cfg.level); if (p) placeAt(g, p.r, p.c); });
+  } else if (g.phase === 'pick') {
+    later(700 + Math.random() * 500, () => { const p = AI.chooseMove(g.board, E.WHITE, cfg.level); if (p && F.pick(g, p.r, p.c)) render(); });
   } else if (g.phase === 'wrong') later(1800, () => { if (F.next(g)) afterChange(); });
 }
 
+/* 정답·오답 처리 (칸 먼저 고르기면 정답일 때 찜한 칸에 바로 돌이 놓임) */
+function answerNow(g, ok) {
+  const before = g.board.moves.length;
+  ok ? SFX.correct() : SFX.wrong();
+  F.answer(g, ok);
+  if (g.board.moves.length > before) setTimeout(() => SFX.stone(), 350);
+}
 function afterChange() {
   const g = G();
   if (g.phase === 'over' && !g.recorded) {
@@ -494,7 +585,7 @@ function syncTimer() {
   const g = G(), key = [m.games.length, g.recorded, g.turns.count, g.phase, g.q, reveal, g.history.length].join('|');
   if (key !== T.key) {
     T.key = key; T.fired = false; T.paused = false; T.used = 0; T.start = performance.now();
-    T.kind = cpuTurn() ? '' : g.phase === 'question' && !reveal && !answering && cfg.qTime ? 'q' : g.phase === 'place' && cfg.pTime ? 'p' : '';
+    T.kind = cpuTurn() ? '' : g.phase === 'question' && !reveal && !answering && cfg.qTime ? 'q' : (g.phase === 'place' || g.phase === 'pick') && cfg.pTime ? 'p' : '';
     T.lastSec = -1;
     T.total = T.kind === 'q' ? cfg.qTime : T.kind === 'p' ? cfg.pTime : 0;
     clearInterval(T.id); if (T.kind) T.id = setInterval(tick, 100);
@@ -543,9 +634,9 @@ function onPanelClick(e) {
     ok ? SFX.correct() : SFX.wrong();
     answering = true; clearInterval(T.id); T.kind = '';
     markChoices(i, F.question(g).ci);
-    setTimeout(() => { answering = false; F.answer(g, ok); afterChange(); }, 700);
+    setTimeout(() => { answering = false; const before = g.board.moves.length; F.answer(g, ok); if (g.board.moves.length > before) SFX.stone(); afterChange(); }, 700);
   } else if (btn.hasAttribute('data-reveal')) { reveal = true; render(); }
-  else if (btn.dataset.j !== undefined) { const ok = btn.dataset.j === '1'; ok ? SFX.correct() : SFX.wrong(); F.answer(g, ok); reveal = false; afterChange(); }
+  else if (btn.dataset.j !== undefined) { answerNow(g, btn.dataset.j === '1'); reveal = false; afterChange(); }
   else if (btn.hasAttribute('data-next')) { if (F.next(g)) afterChange(); }
   else if (btn.dataset.act === 'nextGame') { F.nextGame(m); setupBoard(); render(); }
   else if (btn.dataset.act === 'toFinal') showFinal();
@@ -560,6 +651,7 @@ function tryPlace(i) {
   const target = r * b.cols + c;
   if (DUEL() && cfg.tap === 2 && ghost !== target) { ghost = target; renderBoard(); return; }   /* 첫 번째 누름: 미리 보기 */
   ghost = -1;
+  if (g.phase === 'pick') { if (F.pick(g, r, c)) { SFX.hint(); render(); } return; }
   placeAt(g, r, c);
 }
 function placeAt(g, r, c) {
@@ -569,7 +661,7 @@ function placeAt(g, r, c) {
   reveal = false; afterChange();
 }
 for (const id of ['board', 'dboard']) $(id).addEventListener('click', e => {
-  const el = e.target.closest('.cell'); if (!el || !m || G().phase !== 'place' || cpuTurn()) return;
+  const el = e.target.closest('.cell'); if (!el || !m || !['place', 'pick'].includes(G().phase) || cpuTurn()) return;
   tryPlace(+el.dataset.i);
 });
 $('board').addEventListener('pointermove', e => {
@@ -577,7 +669,7 @@ $('board').addEventListener('pointermove', e => {
   const el = e.target.closest('.cell'), c = el ? +el.dataset.i % G().board.cols : -1;
   if (c === hoverCol) return;
   hoverCol = c;
-  const placing = G().phase === 'place';
+  const placing = G().phase === 'place' || G().phase === 'pick';
   document.querySelectorAll('#board .cell').forEach(x => x.classList.toggle('col-hi', placing && +x.dataset.i % G().board.cols === c));
 });
 const undo = () => {
@@ -627,13 +719,13 @@ function showFinal() {
   const a = F.matchAwards(m), mk = (label, list) => list.length ? `<span class="badge">${label} ${esc(gnames(list))}</span>` : '';
   const games = m.games.map((x, i) => `<span>${i + 1}판 ${x.winner ? (x.winner === 1 ? '● 흑' : '○ 백') + ' 승' : '무승부'}${x.outcome === 'line' ? '' : ' (정답 수)'}</span>`).join('');
   const groups = Object.keys(m.groupTotals).map(Number).sort((x, y) => x - y);
-  const rows = groups.map(x => { const s = m.groupTotals[x]; return `<tr><td>${m.opts.reshuffle ? '' : (F.colorOfGroup(last, x) === E.BLACK ? '● ' : '○ ')}${esc(gname(x))}</td><td>${s.correct}/${s.asked}</td><td>${s.stones}</td><td>${s.blocks}</td><td>${s.decisive}</td></tr>`; }).join('');
+  const rows = groups.map(x => { const s = m.groupTotals[x]; return `<tr><td>${m.opts.reshuffle ? '' : (F.colorOfGroup(last, x) === E.BLACK ? '● ' : '○ ')}${esc(gname(x))}</td><td class="qcol">${s.correct}/${s.asked}</td><td>${s.stones}</td><td>${s.blocks}</td><td>${s.decisive}</td></tr>`; }).join('');
   const champName = c ? (DUEL() ? gname(c === E.BLACK ? 1 : 2) : nm(c)) : '';
   $('final').innerHTML = `<h1>${c ? `<span class="dot ${cls(c)}"></span>${esc(champName)} 우승!` : '무승부!'}</h1><p class="sub">${esc(why)}</p>
     ${c && !DUEL() ? `<p class="sub">${gnames(c === E.BLACK ? last.lineup.black : last.lineup.white)} 모두 축하해요!</p>` : ''}
     <div class="games">${games}</div>
-    <div class="card"><h2>${DUEL() ? '두 사람 기록' : '모둠별 기록'}</h2><div class="badges">${mk('🏆 정답왕', a.quizKing)}${mk('⭐ 결정적 한 수', a.decisive)}${mk('🛡 철벽 수비', a.wall)}</div>
-    <table><thead><tr><th>${DUEL() ? '이름' : '모둠'}</th><th>정답/문제</th><th>놓은 돌</th><th>막아냄</th><th>결정적 한 수</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="card"><h2>${DUEL() ? '두 사람 기록' : '모둠별 기록'}</h2><div class="badges">${PLAY ? '' : mk('🏆 정답왕', a.quizKing)}${mk('⭐ 결정적 한 수', a.decisive)}${mk('🛡 철벽 수비', a.wall)}</div>
+    <table><thead><tr><th>${DUEL() ? '이름' : '모둠'}</th><th class="qcol">정답/문제</th><th>놓은 돌</th><th>막아냄</th><th>결정적 한 수</th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="row" style="justify-content:center"><button class="main" id="againSame">${DUEL() ? '한 번 더 대결' : '같은 편성으로 다시'}</button>${DUEL() ? '' : '<button id="againNew">모둠 다시 편성</button>'}<button id="toSetup">설정으로</button></div>`;
   show('final');
   document.body.dataset.turn = c === E.BLACK ? 'b' : 'w';

@@ -80,3 +80,69 @@ test('정답률: 쉬움 < 보통, 판이 가득 차면 null', () => {
   play(b, [[B, 0, 0], [W, 0, 1], [B, 0, 2], [B, 1, 0], [W, 1, 1], [B, 1, 2], [W, 2, 0], [B, 2, 1], [W, 2, 2]]);
   assert.equal(AI.chooseMove(b, W, 'normal'), null);
 });
+
+/* ---------- 어려움 ---------- */
+test('어려움 · 삼목: 상대가 어떤 수를 두어도 절대 지지 않는다 (모든 경우 탐색)', () => {
+  let games = 0;
+  /* 상대(사람)의 가능한 모든 수를 하나하나 따라가며, 컴퓨터는 매번 어려움으로 응수 */
+  function explore(b, toMove, cpuColor, seed) {
+    if (toMove === cpuColor) {
+      const p = AI.chooseMove(b, cpuColor, 'hard', seeded(seed));
+      const mv = E.place(b, cpuColor, p.r, p.c);
+      if (!mv.win && !mv.full) explore(b, E.other(cpuColor), cpuColor, seed + 1); else games++;
+      E.undo(b); return;
+    }
+    for (const p of E.legalMoves(b)) {
+      const mv = E.place(b, toMove, p.r, p.c);
+      assert.ok(!mv.win, '컴퓨터가 졌어요: ' + JSON.stringify(b.moves));
+      if (!mv.full) explore(b, cpuColor, cpuColor, seed + p.r * 3 + p.c); else games++;
+      E.undo(b);
+    }
+  }
+  for (const seed of [1, 2, 3]) {
+    explore(E.createBoard('sam'), B, W, seed);   // 사람이 먼저
+    explore(E.createBoard('sam'), W, W, seed);   // 컴퓨터가 먼저
+  }
+  assert.ok(games > 500, `살펴본 판 ${games}`);
+});
+
+test('어려움 · 삼목: 먼저 두면 쉬움을 상대로 지지 않고 절반 넘게 이긴다', () => {
+  let win = 0, lose = 0;
+  for (let g = 0; g < 60; g++) {
+    const rnd = seeded(900 + g), b = E.createBoard('sam');
+    let color = W, mv;
+    do { const p = AI.chooseMove(b, color, color === W ? 'hard' : 'easy', rnd); mv = E.place(b, color, p.r, p.c); color = E.other(color); } while (!mv.win && !mv.full);
+    if (mv.win) mv.color === W ? win++ : lose++;
+  }
+  assert.equal(lose, 0); assert.ok(win >= 30, `이긴 판 ${win}/60`);
+});
+
+test('어려움이 보통보다 자주 이긴다 (사목 6×6 · 사목 낙하 · 오목 13×13)', () => {
+  let hard = 0, normal = 0;
+  for (const [mode, size] of [['sa'], ['sadrop'], ['omok', 13]]) for (let g = 0; g < 12; g++) {
+    const rnd = seeded(300 + g), b = E.createBoard(mode, size);
+    const lv = { [B]: g % 2 ? 'hard' : 'normal', [W]: g % 2 ? 'normal' : 'hard' };
+    let color = B, mv;
+    do { const p = AI.chooseMove(b, color, lv[color], rnd); mv = E.place(b, color, p.r, p.c); color = E.other(color); } while (!mv.win && !mv.full);
+    if (mv.win) (lv[mv.color] === 'hard' ? hard++ : normal++);
+  }
+  assert.ok(hard > normal * 2 && hard >= 6, `어려움 ${hard}승 · 보통 ${normal}승`);
+});
+
+test('어려움: 양수걸이(이길 칸 2개)를 만들어 이긴다', () => {
+  const b = E.createBoard('sa');
+  play(b, [[W, 1, 1], [B, 5, 0], [W, 1, 2], [B, 5, 5], [W, 2, 1], [B, 0, 5]]);
+  const p = AI.chooseMove(b, W, 'hard', seeded(4));
+  E.place(b, W, p.r, p.c);
+  assert.ok(E.immediateWins(b, W).length >= 2, '양수걸이 ' + JSON.stringify(p));
+});
+
+test('어려움 · 오목 13×13도 빠르게 둔다', () => {
+  const b = E.createBoard('omok', 13), rnd = seeded(5);
+  let color = B, slowest = 0;
+  for (let i = 0; i < 40; i++) {
+    const t = Date.now(), p = AI.chooseMove(b, color, 'hard', rnd); slowest = Math.max(slowest, Date.now() - t);
+    const mv = E.place(b, color, p.r, p.c); if (mv.win || mv.full) break; color = E.other(color);
+  }
+  assert.ok(slowest < 400, `가장 오래 걸린 수 ${slowest}ms`);
+});

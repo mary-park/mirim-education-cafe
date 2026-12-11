@@ -127,3 +127,47 @@ test('사목 낙하 모드도 열만 고르면 놓임', () => {
   const mv = F.place(g, 0, 3);
   assert.deepEqual([mv.r, mv.c], [5, 3]);
 });
+
+/* ---------- 칸 먼저 고르기 (삼목 옵션) ---------- */
+test('칸 먼저: 칸을 고른 뒤 문제, 정답이면 그 칸에 자동으로 놓임', () => {
+  const g = game({ cellFirst: true });
+  assert.equal(g.phase, 'pick');
+  assert.equal(F.answer(g, true), false);           // 칸을 고르기 전에는 답할 수 없음
+  assert.equal(F.place(g, 0, 0), null);
+  assert.ok(F.pick(g, 1, 1));
+  assert.equal(g.phase, 'question'); assert.deepEqual(g.pending, { r: 1, c: 1 });
+  F.answer(g, true);
+  assert.equal(g.board.cells[4], B);
+  assert.equal(g.phase, 'pick'); assert.equal(F.turn(g).color, W);   // 다음 색이 칸을 고를 차례
+});
+
+test('칸 먼저: 오답이면 찜한 칸은 비고, 다음 차례도 칸부터', () => {
+  const g = game({ cellFirst: true });
+  F.pick(g, 0, 0); F.answer(g, false);
+  assert.equal(g.phase, 'wrong'); assert.equal(g.board.moves.length, 0);
+  F.next(g);
+  assert.equal(g.phase, 'pick'); assert.equal(g.pending, null); assert.equal(F.turn(g).color, W);
+  assert.equal(F.pick(g, 5, 5), false);             // 판 밖
+});
+
+test('칸 먼저: 되돌리기는 한 단계씩 (정답 → 문제 → 칸 고르기)', () => {
+  const g = game({ cellFirst: true });
+  F.pick(g, 2, 2); F.answer(g, true);
+  F.undo(g); assert.equal(g.phase, 'question'); assert.deepEqual(g.pending, { r: 2, c: 2 }); assert.equal(g.board.moves.length, 0);
+  F.undo(g); assert.equal(g.phase, 'pick'); assert.equal(g.pending, null);
+});
+
+test('칸 먼저: 줄을 완성하면 바로 승리', () => {
+  const g = game({ cellFirst: true });
+  for (const [r, c] of [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2]]) { F.pick(g, r, c); F.answer(g, true); }
+  assert.equal(g.phase, 'over'); assert.equal(g.winner, B); assert.equal(g.outcome, 'line');
+});
+
+test('쉬는 시간 놀이(noQuiz): 문제 없이 바로 돌 놓기, 흑백 교대', () => {
+  const g = F.createGame({ mode: 'sam', first: B, lineup: { order: [1, 2], black: [1], white: [2] }, questions: [], noQuiz: true });
+  assert.equal(g.phase, 'place');
+  F.place(g, 0, 0); assert.equal(g.phase, 'place'); assert.equal(F.turn(g).color, W);
+  F.place(g, 1, 1); F.place(g, 0, 1); F.place(g, 2, 2); F.place(g, 0, 2);
+  assert.equal(g.phase, 'over'); assert.equal(g.winner, B);
+  F.undo(g); assert.equal(g.phase, 'place'); assert.equal(g.board.moves.length, 4);
+});

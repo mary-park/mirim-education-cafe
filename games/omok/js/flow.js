@@ -34,7 +34,9 @@
       lineup, first,
       turns: E.createTurns(lineup, { first, members: opts.members || 0 }),
       questions: opts.questions || [], deck: [], lastQ: -1, rnd,
-      phase: 'question', q: -1, result: null,
+      cellFirst: !!opts.cellFirst,                 // 칸 먼저 고르기: pick(칸) → question → 정답이면 그 칸에 자동으로 놓음
+      noQuiz: !!opts.noQuiz,                       // 쉬는 시간 놀이: 문제 없이 바로 돌 놓기
+      phase: opts.noQuiz ? 'place' : opts.cellFirst ? 'pick' : 'question', q: -1, result: null, pending: null,
       stats: blankStats(lineup), colorCorrect: { 1: 0, 2: 0 },
       winner: 0, outcome: null, decisive: 0, history: []
     };
@@ -49,7 +51,7 @@
   function snapshot(g) {
     g.history.push(JSON.stringify({
       moves: E.serialize(g.board).moves, turns: g.turns, deck: g.deck, lastQ: g.lastQ,
-      phase: g.phase, q: g.q, result: g.result, stats: g.stats, colorCorrect: g.colorCorrect,
+      phase: g.phase, q: g.q, result: g.result, pending: g.pending, stats: g.stats, colorCorrect: g.colorCorrect,
       winner: g.winner, outcome: g.outcome, decisive: g.decisive
     }));
   }
@@ -59,7 +61,7 @@
     const s = JSON.parse(raw);
     const size = g.board.mode === 'omok' ? g.board.rows : undefined;
     g.board = E.deserialize({ mode: g.board.mode, size, moves: s.moves });
-    Object.assign(g, { turns: s.turns, deck: s.deck, lastQ: s.lastQ, phase: s.phase, q: s.q, result: s.result,
+    Object.assign(g, { turns: s.turns, deck: s.deck, lastQ: s.lastQ, phase: s.phase, q: s.q, result: s.result, pending: s.pending || null,
       stats: s.stats, colorCorrect: s.colorCorrect, winner: s.winner, outcome: s.outcome, decisive: s.decisive });
     return true;
   }
@@ -77,15 +79,26 @@
     snapshot(g);
     const t = turn(g), st = g.stats[t.group];
     st.asked++;
-    if (correct) { st.correct++; g.colorCorrect[t.color]++; g.phase = 'place'; g.result = 'correct'; }
-    else { g.phase = 'wrong'; g.result = 'wrong'; }
+    if (correct) {
+      st.correct++; g.colorCorrect[t.color]++; g.result = 'correct';
+      if (g.pending) { const p = g.pending; g.pending = null; g.phase = 'place'; putStone(g, p.r, p.c); }   // 칸 먼저: 고른 칸에 바로
+      else g.phase = 'place';
+    } else { g.phase = 'wrong'; g.result = 'wrong'; }
     return true;
   }
 
   function goNext(g) {
     E.advanceTurn(g.turns);
     g.q = nextQuestion(g);
-    g.phase = 'question'; g.result = null;
+    g.phase = g.noQuiz ? 'place' : g.cellFirst ? 'pick' : 'question'; g.result = null; g.pending = null;
+  }
+
+  /* 칸 먼저 고르기: 놓을 칸을 먼저 찜하고 문제를 풂 (낙하 판은 열만 봄) */
+  function pick(g, r, c) {
+    if (g.phase !== 'pick') return false;
+    if (g.board.gravity) { r = E.dropRow(g.board, c); if (r < 0) return false; }
+    else if (!E.canPlace(g.board, r, c)) return false;
+    snapshot(g); g.pending = { r, c }; g.phase = 'question'; return true;
   }
 
   /* 오답 화면에서 다음 차례로 */
@@ -101,8 +114,14 @@
     if (!g.board.gravity && !E.canPlace(g.board, r, c)) return null;
     if (g.board.gravity && E.dropRow(g.board, c) < 0) return null;
     snapshot(g);
+    const mv = putStone(g, r, c);
+    if (!mv) g.history.pop();
+    return mv;
+  }
+  function putStone(g, r, c) {
+    const t = turn(g);
     const mv = E.place(g.board, t.color, r, c);
-    if (!mv) { g.history.pop(); return null; }
+    if (!mv) return null;
     const st = g.stats[t.group];
     st.stones++; if (mv.blocked) st.blocks++;
     mv.group = t.group; mv.student = t.student;
@@ -201,7 +220,7 @@
     return { quizKing: top('correct'), decisive: top('decisive'), wall: top('blocks') };
   }
 
-  const api = { createGame, turn, question, isChoice, check, answer, next, place, endNow, swapQuestion, pass, undo, awards, colorOfGroup,
+  const api = { createGame, turn, question, isChoice, check, answer, next, place, pick, endNow, swapQuestion, pass, undo, awards, colorOfGroup,
     createMatch, finishGame, nextGame, matchAwards, winsNeeded };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OmokFlow = api;
