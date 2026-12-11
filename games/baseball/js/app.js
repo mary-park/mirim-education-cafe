@@ -18,11 +18,15 @@ const SAMPLE = {title:'예시 세트 · 교과 혼합 24문항', items:[
  ['정사각형의 변은 몇 개일까요?','4개','3개','5개','6개'],['일주일은 며칠일까요?','7일','5일','6일','10일']
 ].map(r => ({q:r[0], a:r[1], w:r.slice(2), hint:''}))};
 const PKEYS = Object.keys(PITCHES);
+/* 쉬는 시간 놀이 모드(play.html, <body data-mode="play">): 문제 없이 매번 바로 투수·타자 작전을 골라요 (3층 생활·게임 선반) */
+const PLAY = document.body.dataset.mode === 'play';
+const PLAY_SET = {title:'', items:[{q:'', a:'', w:[], hint:''}]};
+const CFG_KEY = PLAY ? 'educafe.baseballplay.cfg' : 'educafe.baseball.cfg';
 
 /* ---------- 설정 ---------- */
 let cfg = {teams:4, rounds:2, chances:3, time:30, pitchSel:true, bars:true, speed:1, sound:true, pass:true, gfx:'high', volume:.7, source:'sample', savedId:'', names:DEF_NAMES.slice()};
-try { Object.assign(cfg, JSON.parse(localStorage.getItem('educafe.baseball.cfg') || '{}')); } catch(e){}
-const saveCfg = () => { try { localStorage.setItem('educafe.baseball.cfg', JSON.stringify(cfg)); } catch(e){} };
+try { Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch(e){}
+const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch(e){} };
 const SEGS = {
   segTeams:['teams',[2,3,4,5,6].map(v=>[v,v+'팀'])],
   segRounds:['rounds',[[2,'1이닝 · 2라운드 · 약 20분'],[4,'2이닝 · 4라운드 · 약 40분']]],
@@ -36,6 +40,7 @@ const SEGS = {
   segPass:['pass',[[true,'다른 팀에게 기회'],[false,'바로 다음 팀으로']]],
   segSource:['source',[['sample','예시 세트'],['saved','내 세트·골든벨 세트'],['paste','표 붙여넣기'],['link','공유 링크']]]
 };
+if (PLAY) SEGS.segRounds[1] = [[2,'1이닝 · 2라운드 · 약 10분'],[4,'2이닝 · 4라운드 · 약 20분']];   // 문제가 없어서 더 빨리 끝나요
 let linkSet = null, linkErr = '';
 function parsePaste(txt){
   /* 공통 문제 표 형식 (shared/qset/qset.js): 문제 | 정답 | 보기1~4 | 그림 주소 | 힌트 · 머리글이 있으면 '오답1~3' 열도 읽음 */
@@ -45,6 +50,7 @@ function parsePaste(txt){
   return rows.map(r => QSET.item({q:r[0], a:r[1]})).filter(Boolean);
 }
 function currentSet(){
+  if (PLAY) return PLAY_SET;
   if (cfg.source === 'saved'){ const s = cfg.savedId && QSET.load(cfg.savedId); return s && s.items.length ? s : null; }
   if (cfg.source === 'paste'){ const items = parsePaste($('paste').value); return items.length ? {title:'붙여넣은 세트', items} : null; }
   if (cfg.source === 'link') return linkSet;
@@ -137,10 +143,11 @@ function go(st){
   if (st === 'question'){
     const it = nextQ(); G.cur = {item:it, opts: it.w && it.w.length ? shuffle([it.a, ...it.w]) : null, zone:null, pitch:cfg.pitchSel ? null : 'none', answered:false, actor:G.order[G.turn], tried:[G.order[G.turn]], elim:[]};
     if (mode()==='bat') G.cur.forecast = PKEYS[Math.floor(Math.random()*4)];
-    if (cfg.time) startTimer();
+    if (cfg.time && !PLAY) startTimer();
   }
   if (st === 'roundIntro' || st === 'question') checkpoint();
   saveGame();
+  if (PLAY && st === 'question') return go('choose');   // 놀이 모드: 문제 없이 바로 작전 고르기
   if (st === 'choose'){ if (G.cur.actor !== G.order[G.turn]) castFor(G.cur.actor); S3.toAim && S3.toAim(); setTimeout(() => { S3.showZone ? S3.showZone(G.state === 'choose' || G.state === 'anim') : $('zone').classList.remove('hide'); fitChoose(); }, 650); }
   render();
 }
@@ -280,9 +287,9 @@ function render(){
   const who = `<div class="who"><img class="emb" src="${t.emb}" alt="">${esc(t.name)} 차례</div>`;
   if (G.state === 'roundIntro'){
     const inn = Math.floor(G.round/2)+1;
-    const msg = G.derby ? ['홈런 더비!','동점 팀만 문제 1개씩. 맞히면 타격 1회, 점수가 높은 팀이 우승해요.']
-      : m==='pitch' ? [`${inn}이닝 수비`,'문제를 맞히면 투수가 되어 던질 칸'+(cfg.pitchSel?'과 구종':'')+'을 골라요.<br>볼 1점 · 스트라이크 2점 · 아웃 3점']
-      : [`${inn}이닝 공격`,'문제를 맞히면 타자가 되어 공이 올 칸을 노려요.<br>아웃 1 · 파울·헛스윙 2 · 1루타 3 · 2·3루타 4 · 홈런 5점'];
+    const msg = G.derby ? ['홈런 더비!', PLAY ? '동점 팀만 타격 1회씩! 점수가 높은 팀이 우승해요.' : '동점 팀만 문제 1개씩. 맞히면 타격 1회, 점수가 높은 팀이 우승해요.']
+      : m==='pitch' ? [`${inn}이닝 수비`,(PLAY?'투수가 되어 던질 칸':'문제를 맞히면 투수가 되어 던질 칸')+(cfg.pitchSel?'과 구종':'')+'을 골라요.<br>볼 1점 · 스트라이크 2점 · 아웃 3점']
+      : [`${inn}이닝 공격`,(PLAY?'타자가 되어 공이 올 칸을 노려요.':'문제를 맞히면 타자가 되어 공이 올 칸을 노려요.')+'<br>아웃 1 · 파울·헛스윙 2 · 1루타 3 · 2·3루타 4 · 홈런 5점'];
     P.innerHTML = `<h2>${msg[0]}</h2><p style="margin:0">${msg[1]}</p><button class="btn-main" data-act="next" type="button">PLAY BALL!</button>`;
     return;
   }
@@ -308,7 +315,7 @@ function render(){
   }
   if (G.state === 'choose' || G.state === 'anim'){
     const pitchCards = m==='pitch' && cfg.pitchSel ? `<div class="jua" style="font-size:20px">구종</div><div class="pitches">${PKEYS.map((k,i)=>`<button type="button" class="pc" data-p="${k}" aria-pressed="${c.pitch===k}">${mini(PITCHES[k].good)}<span><strong>${'ASDF'[i]} · ${PITCHES[k].name}</strong><span>${PITCHES[k].desc}</span></span></button>`).join('')}</div>` : '';
-    const guide = `<span class="ansline">⭕ 정답: <b>${esc(c.item.a)}</b></span>` + (m==='pitch' ? '스트라이크 존에서 던질 칸을 고르세요.' : '투수의 말을 보고 공이 올 칸을 노리세요. 노란 칸이 그 구종이 잘 들어가는 줄이에요.');
+    const guide = (PLAY ? '' : `<span class="ansline">⭕ 정답: <b>${esc(c.item.a)}</b></span>`) + (m==='pitch' ? '스트라이크 존에서 던질 칸을 고르세요.' : '투수의 말을 보고 공이 올 칸을 노리세요. 노란 칸이 그 구종이 잘 들어가는 줄이에요.');
     const ready = c.zone && (m==='bat' || c.pitch);
     P.innerHTML = who + `<p style="margin:0">${guide}</p>` + pitchCards + barsHTML() +
       `<button class="btn-main" data-act="play" type="button" ${ready && G.state==='choose'?'':'disabled'}>${m==='pitch'?'던지기!':'치기!'}</button>` +
@@ -381,7 +388,7 @@ function fitChoose(){
 }
 if (S3.mount) S3.mount($('stage'), $('zone'));
 if (!S3.ok){ if (S3.gfx === 'off') $('nogl').textContent = '3D 끄기: 가벼운 간단한 화면으로 진행해요. (게임 준비 → 화면 품질에서 바꿀 수 있어요)'; $('nogl').classList.remove('hide'); S3.showZone = v => $('zone').classList.toggle('hide', !v); }
-const fromPage = QSET.fromPage();
+const fromPage = PLAY ? null : QSET.fromPage();
 if (fromPage){
   if (fromPage.set && fromPage.id){ cfg.source = 'saved'; cfg.savedId = fromPage.id; }
   else if (fromPage.set){ cfg.source = 'link'; linkSet = fromPage.set; $('linkIn').value = location.href; }
@@ -408,7 +415,7 @@ window.addEventListener('bb-slow', () => {
 /* ---------- 되돌리기 · 새로고침 뒤 이어 하기 ----------
    기록 시점: 라운드 소개·새 문제를 시작할 때, 점수를 손으로 고칠 때.
    되돌리기를 누르면 '이번 문제를 시작한 때'로, 그 상태에서 한 번 더 누르면 앞 문제를 시작한 때로 돌아가요. */
-const KEY_GAME = 'educafe.baseball.game.v1';
+const KEY_GAME = PLAY ? 'educafe.baseballplay.game.v1' : 'educafe.baseball.game.v1';
 let hist = [];
 function pack(){                                         // 문제 목록은 한 번만 저장하고, 덱·현재 문제는 번호로
   const idx = it => G.items.indexOf(it);
@@ -421,7 +428,7 @@ function unpack(str, items){
   if (o.cur) o.cur.item = items[o.cur.item];
   return o;
 }
-const keyOf = str => { const o = JSON.parse(str); return JSON.stringify([o.state, o.round, o.turn, o.derby, o.teams.map(t=>t.score), o.cur && o.cur.item, o.cur && o.cur.actor, o.cur && o.cur.tried.length, o.cur && o.cur.answered]); };
+const keyOf = str => { const o = JSON.parse(str); return JSON.stringify([PLAY && o.state === 'question' ? 'choose' : o.state, o.round, o.turn, o.derby, o.teams.map(t=>t.score), o.cur && o.cur.item, o.cur && o.cur.actor, o.cur && o.cur.tried.length, o.cur && o.cur.answered]); };
 function checkpoint(){
   if (!G) return; const p = pack();
   if (!hist.length || keyOf(hist[hist.length-1]) !== keyOf(p)) hist.push(p);
@@ -440,7 +447,7 @@ function undo(){
 }
 function restoreView(){                                 // 저장된 상태를 화면에 다시 그리기 (새 문제를 뽑지 않음)
   clearInterval(timerId); playing = false;
-  if (G.state === 'anim') G.state = 'choose';
+  if (G.state === 'anim' || PLAY && G.state === 'question') G.state = 'choose';
   S3.reset(); hideCut(); castFor(G.order[G.turn]); S3.showZone && S3.showZone(false);
   show('game');
   if (G.state === 'choose'){ if (G.cur.actor !== G.order[G.turn]) castFor(G.cur.actor); S3.toAim && S3.toAim(); setTimeout(() => { S3.showZone ? S3.showZone(G.state === 'choose') : $('zone').classList.remove('hide'); fitChoose(); }, 650); }
