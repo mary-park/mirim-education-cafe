@@ -183,3 +183,56 @@ input.name{font:inherit;min-height:44px;border-radius:12px;border:2px solid var(
 @media(max-width:860px){.play,.sgrid,.teams{grid-template-columns:1fr}.modes{grid-template-columns:repeat(2,minmax(0,1fr))}.score{grid-template-columns:1fr 1fr}.round{grid-column:1/-1;order:-1}}
 @media(max-width:520px){.choices{grid-template-columns:1fr}.hero h1{font-size:34px}.field>span{min-width:0;width:100%}}
 #duel:not([hidden]) ~ #toast{top:50%;bottom:auto;transform:translate(-50%,-50%)}
+
+/* ---------- 5단계: 문제 세트 만들기 · 공유 · 힌트 ---------- */
+.banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#FFF1CC;color:#3B2A20;border:2px solid var(--gold);border-radius:14px;padding:10px 14px;margin:4px 0 12px}
+.setbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.setbtns button{min-height:40px;font-size:15px;padding:4px 10px}
+.modal{position:fixed;inset:0;background:rgba(20,14,10,.55);z-index:70;display:flex;align-items:center;justify-content:center;padding:16px}
+.mbox{width:min(760px,100%);max-height:92vh;overflow:auto}
+.mbox textarea{width:100%;font:15px/1.5 ui-monospace,Consolas,monospace;border-radius:12px;border:2px solid #D9CBB6;padding:10px;background:#fff;color:#3B2A20;resize:vertical}
+.hintrow{margin:-4px 0 10px}
+.hintbtn{min-height:38px;padding:2px 12px;font-size:16px;border-color:var(--gold)}
+.hintbtn small{font-size:13px;opacity:.75}
+.hinttxt{background:#FFF1CC;color:#3B2A20;border-radius:12px;padding:6px 12px;margin:-4px 0 10px;font-size:19px;font-family:Jua,sans-serif;animation:pop .3s}
+.choices button.gone{opacity:.25;text-decoration:line-through}
+body.big .hinttxt{font-size:28px}body.big .hintbtn{font-size:22px;min-height:50px}
+
+/* ---------- 6단계: 돌 테마 · 결정적 한 수 ---------- */
+.cell.win{background:rgba(242,179,61,.45)}
+/* 쿠키: 초코 쿠키(흑) / 버터 쿠키(백) */
+body[data-theme=cookie] .stone.b,.opts .tdemo.t-cookie .stone.b{background:
+  radial-gradient(circle at 30% 35%,#24120a 0 7%,transparent 8%),radial-gradient(circle at 62% 28%,#24120a 0 6%,transparent 7%),
+  radial-gradient(circle at 55% 62%,#24120a 0 8%,transparent 9%),radial-gradient(circle at 28% 70%,#24120a 0 5%,transparent 6%),
+  radial-gradient(circle at 76% 58%,#24120a 0 5%,transparent 6%),radial-gradient(circle at 40% 35%,#7a4a2a,#4a2a17 70%);border:2px solid #2e180c}
+body[data-theme=cookie] .stone.w,.opts .tdemo.t-cookie .stone.w{background:
+  radial-gradient(circle at 32% 38%,#c88a3c 0 5%,transparent 6%),radial-gradient(circle at 64% 30%,#c88a3c 0 4%,transparent 5%),
+  radial-gradient(circle at 58% 66%,#c88a3c 0 5%,transparent 6%),radial-gradient(circle at 30% 68%,#c88a3c 0 4%,transparent 5%),
+  radial-gradient(circle at 40% 35%,#fff3cf,#f3d08a 75%);border:2px solid #d9a85a}
+/* 발자국: 검은 고양이(흑) / 흰 강아지(백) — 동그란 받침 위에 발 모양 */
+body[data-theme=paw] .stone,.opts .tdemo.t-paw .stone{--paw:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cellipse cx='50' cy='66' rx='23' ry='19'/%3E%3Cellipse cx='21' cy='42' rx='10' ry='12.5'/%3E%3Cellipse cx='39' cy='24' rx='10' ry='12.5'/%3E%3Cellipse cx='61' cy='24' rx='10' ry='12.5'/%3E%3Cellipse cx='79' cy='42' rx='10' ry='12.5'/%3E%3C/svg%3E")}
+body[data-theme=paw] .stone.b,.opts .tdemo.t-paw .stone.b{background:#3a322d;border:2px solid #000}
+body[data-theme=paw] .stone.w,.opts .tdemo.t-paw .stone.w{background:#fffaf0;border:2px solid #cfc3b2}
+body[data-theme=paw] .stone::before,.opts .tdemo.t-paw .stone::before{content:"";position:absolute;inset:14%;-webkit-mask:var(--paw) center/contain no-repeat;mask:var(--paw) center/contain no-repeat}
+body[data-theme=paw] .stone.b::before,.opts .tdemo.t-paw .stone.b::before{background:#0d0b0a;transform:rotate(-12deg)}
+body[data-theme=paw] .stone.w::before,.opts .tdemo.t-paw .stone.w::before{background:#e9a2a2;transform:rotate(12deg)}
+body[data-theme=paw] .cell.last .stone::after{inset:auto 8% 8% auto;width:22%;height:22%}
+.themes button{display:inline-flex;align-items:center;gap:6px}
+.tdemo{display:inline-flex;gap:2px}
+.opts .tdemo.t-go .stone.b{background:radial-gradient(circle at 35% 30%,#615a53,#1d1a18 62%);border:0}
+.opts .tdemo.t-go .stone.w{background:radial-gradient(circle at 35% 30%,#fff,#d9d1c4 72%);border:0}
+.opts .tdemo.t-go .stone::before,.opts .tdemo.t-cookie .stone::before{content:none}
+#volTxt{min-width:2em;margin:0}#vol{width:120px}
+.tdemo .stone{position:relative;display:block;inset:auto;width:20px;height:20px;animation:none;box-shadow:0 1px 2px rgba(0,0,0,.35)}
+#cutin{position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;pointer-events:auto;background:rgba(20,14,10,.35)}
+#cutin>div{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--gold);color:#3B2A20;border-radius:24px;padding:22px 46px;box-shadow:0 12px 40px rgba(0,0,0,.45);animation:cut .5s cubic-bezier(.2,1.4,.4,1)}
+#cutin b{font-family:Jua,sans-serif;font-weight:400;font-size:clamp(34px,6vw,64px);line-height:1.1}
+#cutin small{font-family:Jua,sans-serif;font-size:clamp(20px,3vw,32px)}
+#cutin .stone{position:relative;display:block;inset:auto;width:64px;height:64px}
+@keyframes cut{from{transform:translateX(-60vw) rotate(-8deg);opacity:0}}
+#soundBtn[aria-pressed=true],#dSound[aria-pressed=true]{opacity:.6}
+
+/* ---------- 컴퓨터와 대결: 위쪽(컴퓨터) 영역은 돌리지 않음 ---------- */
+#duel.cpu .zone.top{transform:none}
+#duel.cpu .zone.top .choices button:disabled{opacity:1;cursor:default}
+#duel.cpu .zone.top .choices button.gone{opacity:.25}
