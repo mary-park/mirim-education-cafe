@@ -18,6 +18,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .small{font-size:14px;color:var(--sub)}
 /* ===== 설정 ===== */
 #setup{max-width:1100px;margin:0 auto;padding:clamp(20px,4vw,44px) max(4vw,16px)}
+#setup>.back{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;padding:7px 16px;border-radius:999px;background:#fff;color:var(--navy);font-weight:700;font-size:15px;text-decoration:none;box-shadow:0 3px 0 rgba(15,23,54,.15)}
+#setup>.back:hover{transform:translateY(-1px)}
 .hero{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:12px;margin-bottom:22px;min-height:clamp(240px,34vw,420px);padding:clamp(18px,3vw,34px);border-radius:24px;overflow:hidden;background:#7cc6e6 url(img/key.webp) center/cover no-repeat;box-shadow:0 10px 0 rgba(15,23,54,.18)}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(15,23,54,.55),rgba(15,23,54,0) 55%);pointer-events:none}
 .hero>*{position:relative;z-index:1}
