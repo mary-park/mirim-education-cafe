@@ -32,6 +32,11 @@ games/baseball/
 - 내 세트로 열기: `…/games/baseball/?id=<세트 id>` (골든벨 퀴즈에서 만든 세트 id)
 - 골든벨 예시 세트는 `../goldenbell/samples.js`를 함께 불러와 씁니다.
 
+## 쉬는 시간 놀이 버전 (play.html)
+
+`play.html`은 문제 없이 바로 투수·타자 작전을 고르는 놀이 화면입니다(3층 생활·게임 선반 `baseball-play`). 게임 코드는 `js/app.js`를 함께 쓰고, `<body data-mode="play">`일 때만 문제 단계를 건너뜁니다. 설정·저장 기록은 퀴즈 버전과 따로 보관합니다.
+주사위 퀴즈 여행도 같은 방식으로 `games/dice/?play` 주소가 놀이 버전입니다(`dice-play`).
+
 ## 카페 선반 등록
 
 `data/apps.json`의 `baseball` 항목(현재 `status: brewing`, 사장님 테스트용). 공개할 때 `status`를 `open`으로 바꾸고 `url`, `released`를 넣습니다.

@@ -295,6 +295,7 @@ textarea{min-height:130px;resize:vertical;font-size:14px}
       </div>
     </div>
     <div class="card">
+      <div id="qsetBox">
       <h2>3. 문제 세트</h2>
       <select id="setSel" aria-label="문제 세트"></select>
       <p class="setinfo" id="setInfo"></p>
@@ -311,18 +312,19 @@ textarea{min-height:130px;resize:vertical;font-size:14px}
         <div class="btnrow"><button type="button" id="pasteSave">내 세트로 저장</button></div>
       </div>
       <p class="note-s">엑셀은 <b>A열 문제 · B열 정답 · C~F열 보기 1~4 · G열 그림 주소 · H열 힌트</b> 순서예요. 문제·정답만 있으면 정답 공개형, 보기를 채우면 객관식(정답은 보기 번호 1~4나 보기 글자)이에요. 시트가 여러 개면 세트도 여러 개로 들어가요. 내 세트는 이 브라우저에 저장되고 <b>골든벨 퀴즈와 함께 써요</b>.</p>
-      <h2>4. 게임 설정</h2>
+      </div>
+      <h2 id="optTitle">4. 게임 설정</h2>
       <div class="row"><label>팀 수</label><div class="seg" id="segTeams"></div></div>
       <div class="names" id="names"></div>
       <div class="row"><label>라운드</label><div class="seg" id="segRounds"></div></div>
-      <div class="row"><label>제한 시간</label><div class="seg" id="segTimer"></div></div>
+      <div class="row" id="rowTimer"><label>제한 시간</label><div class="seg" id="segTimer"></div></div>
       <div class="row"><label>보상 카드</label><div class="seg" id="segHidden"></div></div>
       <div class="row"><label>경쟁 카드</label><div class="seg" id="segCompete"></div></div>
-      <div class="row"><label>보기 순서</label><div class="seg" id="segShuffle"></div></div>
+      <div class="row" id="rowShuffle"><label>보기 순서</label><div class="seg" id="segShuffle"></div></div>
       <div class="row"><label>소리</label><div class="seg" id="segSound"></div></div>
       <div class="resume" id="resumeBox" hidden><span id="resumeInfo"></span><button class="btn" id="resumeBtn">▶ 이어 하기</button><button class="btn ghost" id="discardBtn">버리고 새로 시작</button></div>
       <button class="btn big start" id="startBtn">게임 시작</button>
-      <p class="note-s">경쟁 카드를 켜면 다른 팀 점수 가져오기·자리 바꾸기 보상이 나와요. 보기 순서를 '매번 섞기'로 두면 같은 문제도 나올 때마다 보기 자리가 바뀌어요. 설정은 이 브라우저에 기억돼요.</p>
+      <p class="note-s" id="optNote">경쟁 카드를 켜면 다른 팀 점수 가져오기·자리 바꾸기 보상이 나와요. 보기 순서를 '매번 섞기'로 두면 같은 문제도 나올 때마다 보기 자리가 바뀌어요. 설정은 이 브라우저에 기억돼요.</p>
     </div>
   </div>
 </section>
@@ -358,6 +360,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const rnd=n=>Math.floor(Math.random()*n);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+/* 쉬는 시간 놀이 모드(주소 뒤에 ?play): 문제 없이 주사위·보상 카드·홀짝 도전만으로 진행 (3층 생활·게임 선반) */
+const PLAY=new URLSearchParams(location.search).has('play');
 
 /* ===== 칸 종류 ===== */
 const TYPES={
@@ -382,6 +386,13 @@ const LAYOUTS={
   tiles:'s q e q L q b r q t q q x q p q e S q L q w b t q q x e'.split(' '),links:{4:10,17:11,19:25}}
 };
 
+if(PLAY){
+ Object.assign(TYPES.q,{label:'보상',desc:'도착하면 보상 카드 3장 중 1장을 골라요'});
+ Object.assign(TYPES.b,{label:'보너스',desc:'홀짝 도전에 성공하면 점수 보상이 2배'});
+ TYPES.p.desc='홀짝 도전에 성공하면 창고에 모인 점수를 모두 가져가요';
+ TYPES.L.desc='홀짝 도전에 성공하면 사다리를 타고 앞으로 점프';
+ TYPES.S.desc='홀짝 도전에 성공하면 보상, 실패하면 미끄러져 뒤로';
+}
 /* ===== 테마 ===== */
 const THEMES={
  christmas:{name:'크리스마스',title:'크리스마스 마을',emoji:'🎄',
@@ -564,9 +575,10 @@ const sampleItems=k=>SAMPLES[k].rows.map(r=>({q:r[0],a:r[r[1]+1],ch:r.slice(2),c
 
 /* ===== 설정 ===== */
 const DEF={theme:'christmas',diff:'easy',teams:4,rounds:10,timer:0,hidden:false,compete:true,shuffle:true,sound:true,choice:'auto',names:['1모둠','2모둠','3모둠','4모둠','5모둠','6모둠']};
-const S=Object.assign({},DEF,store.get('eduCafe.dice.cfg.v1',{}));
+const CFG_KEY=PLAY?'eduCafe.diceplay.cfg.v1':'eduCafe.dice.cfg.v1';
+const S=Object.assign({},DEF,store.get(CFG_KEY,{}));
 if(!THEMES[S.theme])S.theme='christmas'; if(!LAYOUTS[S.diff])S.diff='easy';
-const save=()=>store.set('eduCafe.dice.cfg.v1',S);
+const save=()=>store.set(CFG_KEY,S);
 /* 골든벨 퀴즈 예시 세트(../goldenbell/samples.js)와 내 세트(골든벨 퀴즈와 같은 저장 키)를 함께 씀 */
 const GB=Array.isArray(window.GB_SAMPLES)?window.GB_SAMPLES:[];
 const KEY_SETS='eduCafe.goldenbell.sets.v1';
@@ -643,7 +655,7 @@ function tileSub(t,diff,back){
   case 'r':return`<span class="tx">한 턴 쉼</span>`;
   case 'p':return`<b class="val" data-pot>창고</b>`;
   case 'w':return`<span class="tx">${diff==='hard'?'무작위':'골라 이동'}</span>`;
-  case 't':return`<span class="tx">틀리면 ◀${back}</span>`;
+  case 't':return`<span class="tx">${PLAY?'실패':'틀리면'} ◀${back}</span>`;
   case 'x':return`<span class="tx">−50</span>`;
   case 'L':return`<span class="tx">▲ ${t.to}번</span>`;
   case 'S':return`<span class="tx">▼ ${t.to}번</span>`;
@@ -651,7 +663,7 @@ function tileSub(t,diff,back){
 }
 function typeDesc(ty,diff,back){
  if(ty==='w')return diff==='hard'?'무작위 칸으로 날아가요':'원하는 칸을 골라 이동해요';
- if(ty==='t')return`맞히면 피하고 보상, 틀리면 뒤로 ${back}칸`;
+ if(ty==='t')return PLAY?`홀짝 도전에 성공하면 보상, 실패하면 뒤로 ${back}칸`:`맞히면 피하고 보상, 틀리면 뒤로 ${back}칸`;
  return TYPES[ty].desc;
 }
 const TYBG={s:'var(--acc)',q:'var(--tile)',b:'#fff2b8',e:'#ffe7a3',r:'#d6eaff',p:'#ffd7a8',w:'#e3d8ff',t:'#dcdcdc',x:'#3b3b3b',L:'#cdf3c6',S:'#f4d2f7'};
@@ -689,7 +701,7 @@ function renderSetup(){
   const cen=i=>{const[r,c]=coord(i,n);if(r===n-1)return[(c+.5)*cell,r*cell];if(c===0)return[cell,(r+.5)*cell];if(r===0)return[(c+.5)*cell,cell];return[c*cell,(r+.5)*cell]};
   for(const[f,t]of Object.entries(L.links)){s+=tiles[f].type==='L'?ladderSvg(cen(+f),cen(t),cell,0):slideSvg(cen(+f),cen(t),cell,W/2)}svg.innerHTML=s});
  const used=[...new Set(L.tiles)];
- $('#legend').innerHTML=used.map(ty=>{const sp=th.sp[ty];const nm=ty==='q'?'퀴즈 칸':sp[0];return`<li><span class="lg" style="background:${TYBG[ty]}">${ty==='q'?th.deco[0]:sp[1]}</span><span><b>${esc(nm)}${ty!=='q'?` · ${TYPES[ty].label}`:''}</b>${typeDesc(ty,S.diff,L.back)}</span></li>`}).join('');
+ $('#legend').innerHTML=used.map(ty=>{const sp=th.sp[ty];const nm=ty==='q'?(PLAY?'보상 칸':'퀴즈 칸'):sp[0];return`<li><span class="lg" style="background:${TYBG[ty]}">${ty==='q'?th.deco[0]:sp[1]}</span><span><b>${esc(nm)}${ty!=='q'?` · ${TYPES[ty].label}`:''}</b>${typeDesc(ty,S.diff,L.back)}</span></li>`}).join('');
  // 문제 세트
  const my=mySets();
  const opt=(v,l)=>`<option value="${esc(v)}">${esc(l)}</option>`;
@@ -714,6 +726,7 @@ function renderNames(){
  $$('#names input').forEach((el,k)=>{el.oninput=()=>{S.names[k]=el.value;save()}});
 }
 function setInfo(){
+ if(PLAY){$('#startBtn').disabled=false;return}
  const items=currentItems(),el=$('#setInfo');
  const mc=items.filter(x=>x.opts).length,im=items.filter(x=>x.img).length;
  if(!items.length){el.className='setinfo err';el.textContent='이 세트에는 풀 수 있는 문제가 없어요. (문제와 정답이 모두 있어야 해요)';$('#startBtn').disabled=true;return}
@@ -783,7 +796,7 @@ const team=()=>G.teams[G.cur];
 /* ===== 되돌리기 · 이어 하기 =====
    팀 차례가 시작될 때(주사위 굴리기 직전)마다 그 순간을 기록해요.
    되돌리기를 누르면 바로 앞 팀이 주사위를 굴리기 전으로 돌아가요. 점수를 손으로 고친 것도 한 단계로 기록돼요. */
-const KEY_GAME='eduCafe.dice.game.v1';
+const KEY_GAME=PLAY?'eduCafe.diceplay.game.v1':'eduCafe.dice.game.v1';
 function snap(){return JSON.stringify({teams:G.teams.map(t=>({pos:t.pos,score:t.score,shield:t.shield,star:t.star,skip:t.skip,extra:t.extra})),cur:G.cur,round:G.round,pot:G.pot})}
 function saveGame(){if(!G||G.over)return;store.set(KEY_GAME,{v:1,themeKey:G.themeKey,diff:G.diff,opt:G.opt,tiles:G.tiles,teams:G.teams,cur:G.cur,round:G.round,maxRound:G.maxRound,pot:G.pot,items:G.items,deck:G.deck,hist:G.hist,log:[...$$('#log p')].slice(0,40).map(p=>p.textContent)})}
 function checkpoint(){if(!G||G.over)return;const s=snap();if(G.hist[G.hist.length-1]!==s){G.hist.push(s);if(G.hist.length>80)G.hist.shift()}saveGame();updUndo()}
@@ -808,18 +821,18 @@ function resumeGame(){
  G=Object.assign({},g,{theme:THEMES[g.themeKey],L:LAYOUTS[g.diff],busy:false,over:false,hist:g.hist||[]});
  $('#setup').hidden=true;$('#game').hidden=false;$('#log').innerHTML='';
  (g.log||[]).slice().reverse().forEach(m=>{const p=document.createElement('p');p.textContent=m;$('#log').prepend(p)});
- $('#mapName').innerHTML=`${G.theme.emoji} ${esc(G.theme.title)}<small>${G.L.name} · ${G.L.tiles.length}칸 · ${G.items.length}문항</small>`;
+ $('#mapName').innerHTML=`${G.theme.emoji} ${esc(G.theme.title)}<small>${G.L.name} · ${G.L.tiles.length}칸${PLAY?'':` · ${G.items.length}문항`}</small>`;
  renderBoard();fit();renderSide();refreshTurn();
  say(`▶ 이어서 시작해요. ${team().pawn} ${team().name} 차례예요.`);checkpoint();window.scrollTo(0,0);
 }
 function startGame(){
- const th=THEMES[S.theme],L=LAYOUTS[S.diff],items=currentItems();
- if(!items.length){toast('문제 세트를 먼저 골라 주세요.');return}
+ const th=THEMES[S.theme],L=LAYOUTS[S.diff],items=PLAY?[]:currentItems();
+ if(!PLAY&&!items.length){toast('문제 세트를 먼저 골라 주세요.');return}
  G={theme:th,L,diff:S.diff,opt:{timer:S.timer,compete:S.compete,hidden:S.hidden},tiles:buildTiles(th,L),
   teams:Array.from({length:S.teams},(_,k)=>({name:(S.names[k]||'').trim()||`${k+1}모둠`,pawn:th.pawns[k],color:TEAMC[k],pos:0,score:0,shield:0,star:false,skip:0,extra:false})),
   cur:0,round:1,maxRound:S.rounds,pot:S.diff==='easy'?0:100,items,deck:[],busy:false,over:false,themeKey:S.theme,hist:[]};
  $('#setup').hidden=true;$('#game').hidden=false;$('#log').innerHTML='';
- $('#mapName').innerHTML=`${th.emoji} ${esc(th.title)}<small>${L.name} · ${L.tiles.length}칸 · ${items.length}문항</small>`;
+ $('#mapName').innerHTML=`${th.emoji} ${esc(th.title)}<small>${L.name} · ${L.tiles.length}칸${PLAY?'':` · ${items.length}문항`}</small>`;
  renderBoard();fit();renderSide();refreshTurn();
  say(`${team().pawn} ${team().name}부터 출발해요! 주사위를 굴려 주세요.`);
  checkpoint();
@@ -994,8 +1007,24 @@ function chooseTeam(title,text,list){
   $$('.tpick button').forEach(b=>b.onclick=()=>{closeModal();r(G.teams[+b.dataset.k])});
  });
 }
+/* 놀이 모드: 홀짝 도전 — 홀/짝을 고르면 가운데 주사위를 굴려 맞으면 성공 */
+function challenge(t,tile,sub){return new Promise(done=>{
+ sub=sub.replace(/맞히면/g,'성공하면').replace(/틀리면/g,'실패하면').replace('보너스 퀴즈!','보너스 칸!');
+ openModal(`<div class="qhead"><span class="tag">${tile.icon} ${esc(tile.name)}</span><span class="sub">${esc(sub)}</span><span class="who" style="--c:${t.color}">${t.pawn} ${esc(t.name)}</span></div>
+  <div class="qtext">🎲 홀짝 도전! 주사위 눈이 홀수일까, 짝수일까?</div>
+  <div class="choices"><button class="choice" data-o="0"><b>1</b><span>홀 (1 · 3 · 5)</span></button><button class="choice" data-o="1"><b>2</b><span>짝 (2 · 4 · 6)</span></button></div>`,'q');
+ let picked=false;
+ $$('.choice').forEach(b=>b.onclick=async()=>{if(picked)return;picked=true;const odd=b.dataset.o==='0';closeModal();
+  say(`${t.pawn} ${t.name} ${odd?'홀':'짝'}에 도전!`);await sleep(250);
+  const die=$('#die'),v=1+rnd(6);clearTop();die.classList.remove('rolling');void die.offsetWidth;die.classList.add('rolling');cubeTo(v,2+rnd(2),1150);
+  [0,260,560,800,960].forEach((ms,i)=>setTimeout(()=>tone(180+i*20,.06,'triangle',.14-i*.02),ms));
+  await sleep(1250);die.classList.remove('rolling');markTop(v);
+  const ok=(v%2===1)===odd;(ok?sfx.good:sfx.bad)();
+  openModal(`<div class="note"><div class="nic">${ok?'🎉':'😅'}</div><h3>${ok?'도전 성공!':'아쉬워요'}</h3><p>주사위 ${v} · ${v%2?'홀':'짝'}이 나왔어요.</p><div class="stamp ${ok?'ok':'no'}">${ok?'성공!':'실패'}</div></div>`,'n');
+  await sleep(ok?1100:1600);closeModal();say(`${t.pawn} ${t.name} 주사위 ${v}, ${ok?'도전 성공!':'도전 실패.'}`);done(ok)});
+})}
 function nextQ(){if(!G.deck.length)G.deck=shuffle(G.items);return G.deck.pop()}
-function ask(t,tile,sub){return new Promise(done=>{
+function ask(t,tile,sub){if(PLAY)return tile.type==='q'?Promise.resolve(true):challenge(t,tile,sub);return new Promise(done=>{
  let it=nextQ(),timer=null,finished=false;
  const finish=ok=>{if(finished)return;finished=true;clearInterval(timer);const sh=$('.sheet');if(sh)sh.insertAdjacentHTML('beforeend',`<div class="stamp ${ok?'ok':'no'}">${ok?'정답!':'아쉬워요'}</div>`);(ok?sfx.good:sfx.bad)();setTimeout(()=>{closeModal();say(`${t.pawn} ${t.name} ${ok?'정답!':'아쉽게 틀렸어요.'} (정답: ${it.a})`);done(ok)},ok?1000:1900)};
  const render=()=>{
@@ -1021,7 +1050,7 @@ const half=v=>Math.max(50,Math.round(v/2/10)*10);
 const REWARDS=[
  {id:'pts',ic:'🍬',t:(v,m)=>`+${v*m}점`,d:()=>'점수를 바로 받아요',ok:()=>true,go:async(t,v,m)=>{addScore(t,v*m)}},
  {id:'again',ic:'🎲',t:()=>'한 번 더',d:()=>'주사위를 한 번 더 굴려요',ok:()=>true,go:async t=>{t.extra=true}},
- {id:'star',ic:'✨',t:()=>'반짝 별',d:()=>'다음 정답 보상 점수 2배',ok:()=>true,go:async t=>{t.star=true}},
+ {id:'star',ic:'✨',t:()=>'반짝 별',d:()=>PLAY?'다음 보상 점수 2배':'다음 정답 보상 점수 2배',ok:()=>true,go:async t=>{t.star=true}},
  {id:'box',ic:'🎁',t:()=>'깜짝 상자',d:(v,m)=>`50점 ~ ${v*2*m}점 중 무작위`,ok:()=>true,go:async(t,v,m)=>{const g=[50,v,Math.round(v*1.5/10)*10,v*2][rnd(4)]*m;addScore(t,g);await notice('🎁','깜짝 상자 안에는…',`+${g}점이 들어 있었어요!`,null,true)}},
  {id:'run',ic:'👟',t:()=>'앞으로 2칸',d:()=>'2칸 앞으로 (도착 칸 효과 없음)',ok:()=>true,go:async t=>{await move(t,2)}},
  {id:'shield',ic:'🛡️',t:()=>'방패',d:()=>'함정·폭탄·미끄럼틀을 1번 막아요',ok:()=>G.diff!=='easy',go:async t=>{t.shield=Math.min(2,t.shield+1)}},
@@ -1040,7 +1069,7 @@ async function reward(t,v,mult){
  const hidden=G.opt.hidden;
  sfx.card();
  const pick=await new Promise(r=>{
-  openModal(`<div class="rhead"><h3>🎉 정답! 보상 카드를 골라요</h3><p>${t.pawn} ${esc(t.name)}${m>1?` · ${star?'✨ 반짝 별 ':''}${mult>1?'보너스 ':''}점수 ${m}배 적용`:''}${hidden?' · 카드를 뒤집어 골라요':''}</p></div>
+  openModal(`<div class="rhead"><h3>🎉 ${PLAY?'':'정답! '}보상 카드를 골라요</h3><p>${t.pawn} ${esc(t.name)}${m>1?` · ${star?'✨ 반짝 별 ':''}${mult>1?'보너스 ':''}점수 ${m}배 적용`:''}${hidden?' · 카드를 뒤집어 골라요':''}</p></div>
    <div class="rcards">${cards.map((c,k)=>`<button class="rc${hidden?' hidden':''}" data-k="${k}"><span class="f"><span class="ri">${c.ic}</span><span class="rt">${esc(c.t(v,m))}</span><span class="rd">${esc(c.d(v,m))}</span></span><span class="k">?</span></button>`).join('')}</div>`,'r');
   let done=false;
   $$('.rc').forEach(b=>b.onclick=async()=>{if(done)return;done=true;$$('.rc').forEach(x=>x.disabled=true);
@@ -1059,7 +1088,7 @@ const EV=[
  {t:'한 번 더!',d:'주사위를 한 번 더 굴려요.',lv:0,f:async t=>{t.extra=true}},
  {t:'다 함께 축하',d:'모든 팀이 +30점을 받아요!',lv:0,f:async()=>{G.teams.forEach(x=>addScore(x,30))}},
  {t:'응원 선물',d:'지금 점수가 가장 낮은 팀이 +100점을 받아요.',lv:0,f:async()=>{const lo=Math.min(...G.teams.map(x=>x.score));G.teams.filter(x=>x.score===lo).forEach(x=>{addScore(x,100);say(`${x.pawn} ${x.name} 응원 선물 +100점`)})}},
- {t:'반짝 별',d:'다음 정답 보상 점수가 2배가 돼요.',lv:0,f:async t=>{t.star=true}},
+ {t:'반짝 별',d:PLAY?'다음 보상 점수가 2배가 돼요.':'다음 정답 보상 점수가 2배가 돼요.',lv:0,f:async t=>{t.star=true}},
  {t:'출발 칸으로 슝',d:'출발 칸으로 날아가고 출발 보너스 +50점을 받아요.',lv:0,f:async t=>{if(t.pos!==0){await jump(t,0);addScore(t,50)}}},
  {t:'튼튼 방패',d:'방패를 하나 얻어요. 함정·폭탄·미끄럼틀을 1번 막아요.',lv:1,f:async t=>{t.shield=Math.min(2,t.shield+1)}},
  {t:'깜빡 분실',d:'50점을 보물 창고에 맡겨요. (방패가 있으면 막아요)',lv:1,f:async t=>{if(useShield(t)){toast('🛡️ 방패로 막았어요!');return}const l=-addScore(t,-50);G.pot+=l;updatePot()}},
@@ -1091,7 +1120,7 @@ $('#resumeBtn').onclick=()=>{audio();resumeGame()};
 $('#discardBtn').onclick=()=>{clearSaved();showResume()};
 $('#mSound').onclick=()=>{S.sound=!S.sound;save();renderSide();if(S.sound){audio();sfx.card()}};
 $('#mRules').onclick=()=>{if(!$('#modal').hidden)return;const th=G.theme,used=[...new Set(G.L.tiles)];
- openModal(`<div class="note"><h3>📖 칸 설명</h3><ul class="rules">${used.map(ty=>`<li><span class="lg" style="background:${TYBG[ty]}">${ty==='q'?th.deco[0]:th.sp[ty][1]}</span><span><b>${esc(ty==='q'?'퀴즈 칸':th.sp[ty][0])}</b><span>${typeDesc(ty,G.diff,G.L.back)}</span></span></li>`).join('')}</ul><p>맞히면 보상 카드 3장 중 1장을 골라요. 점수 카드는 늘 1장 들어 있어요.</p><button class="btn big" id="nOk" data-primary>닫기</button></div>`,'n');$('#nOk').onclick=closeModal};
+ openModal(`<div class="note"><h3>📖 칸 설명</h3><ul class="rules">${used.map(ty=>`<li><span class="lg" style="background:${TYBG[ty]}">${ty==='q'?th.deco[0]:th.sp[ty][1]}</span><span><b>${esc(ty==='q'?(PLAY?'보상 칸':'퀴즈 칸'):th.sp[ty][0])}</b><span>${typeDesc(ty,G.diff,G.L.back)}</span></span></li>`).join('')}</ul><p>${PLAY?'보상 칸에 도착하거나 홀짝 도전에 성공하면':'맞히면'} 보상 카드 3장 중 1장을 골라요. 점수 카드는 늘 1장 들어 있어요.</p><button class="btn big" id="nOk" data-primary>닫기</button></div>`,'n');$('#nOk').onclick=closeModal};
 $('#mSkip').onclick=async()=>{if(!G||G.busy||G.over||!$('#modal').hidden)return;G.busy=true;say(`${team().name} 차례를 넘겼어요.`);team().extra=false;await nextTurn()};
 $('#mEnd').onclick=async()=>{if(!G||G.over||G.busy||!$('#modal').hidden)return;if(await confirmBox('게임을 끝낼까요?','지금 점수로 순위를 발표해요.','끝내고 순위 보기'))endGame()};
 $('#mHome').onclick=async()=>{if(!$('#modal').hidden&&!G?.over)return;if(G&&!G.over&&!(await confirmBox('처음 화면으로 갈까요?','진행 중인 게임은 저장돼요. 처음 화면에서 이어 하기를 누르면 계속할 수 있어요.','처음 화면으로')))return;goHome()};
@@ -1108,6 +1137,15 @@ document.addEventListener('keydown',e=>{
  if(G&&!$('#game').hidden&&(e.key===' '||e.key==='Enter')&&!e.target.closest('button')){e.preventDefault();roll()}
 });
 
+if(PLAY){
+ document.title='주사위 놀이 여행 · 에듀케이션 카페';
+ Object.values(THEMES).forEach(th=>{th.sp.b=[th.sp.b[0].replace('퀴즈','보너스'),th.sp.b[1]]});
+ $('.hero h1').textContent='주사위 놀이 여행';
+ $('.hero p').textContent='문제 없이 바로 놀아요! 주사위를 굴려 보상 카드를 모으고, 함정·사다리 칸에서는 홀짝 도전을 해요.';
+ $('#qsetBox').hidden=true;$('#rowTimer').hidden=true;$('#rowShuffle').hidden=true;
+ $('#optTitle').textContent='3. 게임 설정';$('#optTitle').style.marginTop='0';
+ $('#optNote').textContent='쉬는 시간용 놀이 버전이에요. 경쟁 카드를 켜면 다른 팀 점수 가져오기·자리 바꾸기 보상이 나와요. 설정은 이 브라우저에 기억돼요.';
+}
 renderSetup();showResume();
 window.__dice={get G(){return G}};
 }
